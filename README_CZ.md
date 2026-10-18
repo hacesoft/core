@@ -1,6 +1,6 @@
 [🇨🇿 **Česky**](README_CZ.md) | [🇬🇧 English](README.md)
 
-# HC Shared App Core 0.18.6
+# HC Shared App Core 0.18.7
 
 Sdílené komponenty a služby pro aplikace Nextcloud 35. ID aplikace: `hc_shared_app_core`.
 

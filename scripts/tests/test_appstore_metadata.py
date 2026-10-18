@@ -15,6 +15,15 @@ class MetadataChecks(unittest.TestCase):
         self.assertIn('RUNTIME_ITEMS="appinfo css img js lib"', src)
         self.assertIn('"$APP/CHANGELOG.md"', src)
         self.assertIn('"$APP/CHANGELOG.cs.md"', src)
+        self.assertIn('build docs src assets .github)',src)
+
+    def test_public_thumbnail_is_in_metadata(self):
+        import xml.etree.ElementTree as ET
+        info=ET.parse(ROOT/'src/appinfo/info.xml').getroot()
+        shot=info.find('screenshot')
+        self.assertIsNotNone(shot)
+        self.assertIn('core-cover-small.png', shot.get('small-thumbnail'))
+        self.assertIn('core-cover.png', shot.text)
 
 if __name__ == '__main__':
     unittest.main()

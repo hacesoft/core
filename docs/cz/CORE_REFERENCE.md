@@ -4,7 +4,7 @@
 
 # Shared App Core pro Nextcloud 35 — veřejné API
 
-Core `0.18.6` poskytuje společné služby aplikacím Hacesoft na Nextcloud 35. Instalační runtime archiv a zdrojový archiv se vydávají odděleně.
+Core `0.18.7` poskytuje společné služby aplikacím Hacesoft na Nextcloud 35. Instalační runtime archiv a zdrojový archiv se vydávají odděleně.
 
 
 ## Jediný katalog

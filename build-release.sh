@@ -40,7 +40,7 @@ for item in $RUNTIME_ITEMS; do cp -R "$SRC/$item" "$APP/$item"; done
 cp "$ROOT/LICENSE" "$APP/LICENSE"
 cp "$ROOT/CHANGELOG.md" "$APP/CHANGELOG.md"
 cp "$ROOT/CHANGELOG.cs.md" "$APP/CHANGELOG.cs.md"
-(cd "$ROOT" && tar --exclude='build/node_modules' --exclude='build/examples/empty-app/node_modules' -cf - .gitignore LICENSE CHANGELOG.md CHANGELOG.cs.md README.md README_CZ.md install.sh uninstall.sh build-release.sh scripts build docs src .github) | (cd "$SOURCE" && tar -xf -)
+(cd "$ROOT" && tar --exclude='build/node_modules' --exclude='build/examples/empty-app/node_modules' -cf - .gitignore LICENSE CHANGELOG.md CHANGELOG.cs.md README.md README_CZ.md install.sh uninstall.sh build-release.sh scripts build docs src assets .github) | (cd "$SOURCE" && tar -xf -)
 for file in $INSTALL_FILES; do
  [ -f "$SOURCE/$file" ] || { echo "ERROR: source stage omits installer dependency: $file" >&2; exit 1; }
 done

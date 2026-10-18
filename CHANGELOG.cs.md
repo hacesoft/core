@@ -1,5 +1,15 @@
 # Historie změn
 
+## 0.18.7
+
+### Přidáno
+- Veřejný náhledový obrázek a menší náhled pro kartu v Nextcloud App Store.
+- Metadata obrázku (`screenshot` a `small-thumbnail`).
+
+### Změněno
+- Žádné změny veřejného API, databáze, ukládání dat ani běhového chování.
+- Původní ikona nainstalované aplikace zůstává beze změny.
+
 ## 0.18.6
 
 ### Přidáno

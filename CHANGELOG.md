@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.7
+
+### Added
+- App Store catalog cover image and a smaller thumbnail, hosted as public source assets.
+- Screenshot metadata for the catalog card and application detail page.
+
+### Changed
+- No changes to the public API, database schema, data storage or runtime behavior.
+- The existing installed-application SVG icon remains unchanged.
+
 ## 0.18.6
 
 ### Added
