@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import sys
 import xml.etree.ElementTree as ET
 
-RUNTIME_ROOTS = {"appinfo", "css", "js", "lib", "LICENSE"}
+RUNTIME_ROOTS = {"appinfo", "css", "img", "js", "lib", "LICENSE", "CHANGELOG.md", "CHANGELOG.cs.md"}
 DENY_PARTS = {".git", ".github", "node_modules", "tests", "test", "docs", "build", "scripts", "vendor", "__pycache__", ".env", ".npmrc"}
 DENY_ENDINGS = (".map", ".pem", ".key", ".p12", ".pfx", ".env", ".log", ".ts", ".tsx")
 
@@ -54,6 +54,17 @@ def verify(path: Path, root: str, runtime: bool) -> None:
                 data = z.read(f"{root}/{doc}").decode("utf-8")
                 if any(fragment.casefold() in data.casefold() for fragment in forbidden):
                     raise ValueError(f"Internal operational information in public doc: {doc}")
+        if runtime and version == '0.18.6':
+            required = {root + '/img/app.svg', root + '/CHANGELOG.md', root + '/CHANGELOG.cs.md'}
+            missing = required - set(names)
+            if missing:
+                raise ValueError(f'Missing App Store assets: {sorted(missing)}')
+            icon = ET.fromstring(z.read(root + '/img/app.svg'))
+            if icon.tag != '{http://www.w3.org/2000/svg}svg':
+                raise ValueError('Invalid SVG application icon')
+            for filename in ('CHANGELOG.md', 'CHANGELOG.cs.md'):
+                if '## 0.18.6' not in z.read(root + '/' + filename).decode('utf-8'):
+                    raise ValueError('Changelog does not contain release version')
         if runtime and not any(n.startswith(root + "/lib/") for n in names):
             raise ValueError("Missing PHP runtime")
         print(f"PASS: {path.name}, {len(members)} files")

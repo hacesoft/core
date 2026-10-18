@@ -1,15 +1,16 @@
 [🇨🇿 **Česky**](README_CZ.md) | [🇬🇧 English](README.md)
 
-# Shared App Core 0.18.5
+# HC Shared App Core 0.18.6
 
-Společné komponenty a služby pro aplikace Nextcloud 35. ID aplikace: `hc_shared_app_core`.
+Sdílené komponenty a služby pro aplikace Nextcloud 35. ID aplikace: `hc_shared_app_core`.
 
-## Dokumentace
+Core slouží jako závislost ostatních aplikací, nikoli jako samostatné uživatelské prostředí. Veřejné API zahrnuje komponenty rozhraní, Markdown editor, mapové funkce, seznamy a vývojářské nástroje. Každá navazující aplikace odpovídá za svá data, oprávnění a vlastní funkce.
 
-[Česká dokumentace](docs/cz/README.md)
+- [Instalace a aktualizace](docs/cz/INSTALLATION.md)
+- [Příručka vývojáře](docs/cz/DEVELOPMENT.md)
+- [API a služby](docs/cz/SERVICES.md)
+- [Referenční aplikace](build/examples/empty-app/README.md)
+- [Historie změn](CHANGELOG.cs.md)
+- [Hlášení problémů](https://github.com/hacesoft/core/issues)
 
-## Vývoj
-
-Referenční aplikace: `build/examples/empty-app/`. Pro veřejný provoz používejte sestavený runtime balíček.
-
-License: [LICENSE](LICENSE).
+**Podporovaný server:** Nextcloud 35. **Licence:** [AGPL-3.0-or-later](LICENSE).

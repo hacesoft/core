@@ -1,0 +1,20 @@
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+class MetadataChecks(unittest.TestCase):
+    def test_bilingual_metadata_icon_changelog(self):
+        p = subprocess.run([sys.executable, str(ROOT / 'scripts/check-appstore-metadata.py')], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_build_release_includes_icon_and_changelog(self):
+        src = (ROOT / 'build-release.sh').read_text()
+        self.assertIn('RUNTIME_ITEMS="appinfo css img js lib"', src)
+        self.assertIn('"$APP/CHANGELOG.md"', src)
+        self.assertIn('"$APP/CHANGELOG.cs.md"', src)
+
+if __name__ == '__main__':
+    unittest.main()

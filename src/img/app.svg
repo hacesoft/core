@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+<title id="title">HC Shared App Core</title>
+<desc id="desc">Central hexagonal module connected to six surrounding app modules</desc>
+<g fill="none" stroke="#075189" stroke-width="14" stroke-linecap="round">
+ <path d="M128 76V40M128 180v36M76 128H40M180 128h36M92 91L68 67M164 91l24-24M92 165l-24 24M164 165l24 24" />
+</g>
+<g fill="#22B3EA" stroke="#075189" stroke-width="7">
+ <rect x="108" y="7" width="40" height="40" rx="11"/>
+ <rect x="108" y="209" width="40" height="40" rx="11"/>
+ <rect x="7" y="108" width="40" height="40" rx="11"/>
+ <rect x="209" y="108" width="40" height="40" rx="11"/>
+ <rect x="31" y="31" width="38" height="38" rx="11"/>
+ <rect x="187" y="31" width="38" height="38" rx="11"/>
+ <rect x="31" y="187" width="38" height="38" rx="11"/>
+ <rect x="187" y="187" width="38" height="38" rx="11"/>
+</g>
+<path d="M128 66 182 97 182 159 128 190 74 159 74 97Z" fill="#0082C9" stroke="#075189" stroke-width="10" stroke-linejoin="round" />
+<path d="M128 81 168 104 168 152 128 175 88 152 88 104Z" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linejoin="round" />
+<circle cx="128" cy="128" r="18" fill="#FFFFFF"/>
+</svg>

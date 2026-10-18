@@ -4,9 +4,9 @@
 
 # Shared App Core for Nextcloud 35 — status and handoff
 
-Core `0.18.4` provides shared services for Hacesoft applications on Nextcloud 35. The installation package includes prebuilt runtime and source code.
+Core `0.18.6` provides shared services for Hacesoft applications on Nextcloud 35. The runtime and source archives are released separately.
 
-Dev.6 fixes the full-source ZIP packaging: all three installer scripts are present in its top-level `scripts/` directory. Before touching Nextcloud, the installer also checks its schema and cache verification files.
+The full-source archive includes the installation scripts under `scripts/`. The installer checks its schema and cache verification files before touching Nextcloud.
 
 ## Service catalog
 
@@ -18,7 +18,7 @@ Dev.6 fixes the full-source ZIP packaging: all three installer scripts are prese
 | Nested lists, places and sharing | `lists` |
 | Editor | `editor` |
 | Shared app background appearance | `background` |
-| Background job lifecycle | `BACKGROUND_JOBS_EN.md` |
+| Background job lifecycle | `docs/en/BACKGROUND_JOBS.md` |
 
 
 ## Lists, permissions and migration

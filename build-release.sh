@@ -16,6 +16,7 @@ INSTALL_FILES="scripts/custom-apps-safety.sh scripts/install-transaction.sh scri
 for file in $INSTALL_FILES; do
  [ -f "$ROOT/$file" ] || { echo "ERROR: missing installer dependency: $file" >&2; exit 1; }
 done
+python3 "$ROOT/scripts/check-appstore-metadata.py"
 cd "$ROOT/build"
 npm ci
 npm run check
@@ -31,13 +32,15 @@ if grep -R -n -E 'sourceMappingURL[[:space:]]*=' "$SRC/js" --include='*.js' >/de
  grep -R -n -E 'sourceMappingURL[[:space:]]*=' "$SRC/js" --include='*.js' >&2 || true
  exit 1
 fi
-RUNTIME_ITEMS="appinfo css js lib"
+RUNTIME_ITEMS="appinfo css img js lib"
 for item in $RUNTIME_ITEMS; do [ -e "$SRC/$item" ] || { echo "ERROR: missing src/$item" >&2; exit 1; }; done
 STAGE="$ROOT/.build"; APP="$STAGE/$APP_ID"; SOURCE="$STAGE/hc-shared-app-core-$VERSION"; RELEASE="$ROOT/release"
 rm -rf "$STAGE"; mkdir -p "$APP" "$SOURCE" "$RELEASE"
 for item in $RUNTIME_ITEMS; do cp -R "$SRC/$item" "$APP/$item"; done
 cp "$ROOT/LICENSE" "$APP/LICENSE"
-(cd "$ROOT" && tar --exclude='build/node_modules' --exclude='build/examples/empty-app/node_modules' -cf - .gitignore LICENSE README.md README_CZ.md install.sh uninstall.sh build-release.sh scripts build docs src .github) | (cd "$SOURCE" && tar -xf -)
+cp "$ROOT/CHANGELOG.md" "$APP/CHANGELOG.md"
+cp "$ROOT/CHANGELOG.cs.md" "$APP/CHANGELOG.cs.md"
+(cd "$ROOT" && tar --exclude='build/node_modules' --exclude='build/examples/empty-app/node_modules' -cf - .gitignore LICENSE CHANGELOG.md CHANGELOG.cs.md README.md README_CZ.md install.sh uninstall.sh build-release.sh scripts build docs src .github) | (cd "$SOURCE" && tar -xf -)
 for file in $INSTALL_FILES; do
  [ -f "$SOURCE/$file" ] || { echo "ERROR: source stage omits installer dependency: $file" >&2; exit 1; }
 done
