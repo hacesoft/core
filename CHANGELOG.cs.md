@@ -1,5 +1,14 @@
 # Historie změn
 
+## 0.18.8
+
+### Změněno
+- Doplněn dvojjazyčný seznam existujících aplikací Hacesoft využívajících Core, s odkazy na GitHub GridSight a Žlutých lístečků a samostatným odkazem na Playground.
+- Upřesněno, že tyto aplikace zatím nejsou v Nextcloud App Store a budou přibývat postupně.
+- U velkého náhledu katalogu použit již zveřejněný obrázek funkční na kartě aplikace.
+- Aktualizována verze a vývojářská dokumentace.
+- Bez změny veřejného API, databáze nebo chování aplikace.
+
 ## 0.18.7
 
 ### Přidáno

@@ -6,6 +6,8 @@ Core poskytuje pro další aplikace veřejné rozhraní `window.HcSharedAppCore`
 
 Připravený příklad aplikace je v `build/examples/empty-app/`. Zdrojový TypeScript sdílených frontendových služeb je v `build/frontend/`. Instalace veřejné aplikace tyto build nástroje nevyžaduje.
 
+Samostatná [ukázková aplikace Playground](https://github.com/hacesoft/Playground) předvádí integraci s Core. Je to referenční projekt na GitHubu, nikoli vydání do Nextcloud App Store. Core nyní na Playground odkazuje; zpětný odkaz z Playgroundu je potřeba ověřit přímo v jeho repozitáři.
+
 Dostupné oblasti: rozvržení, pracovní plocha, dialogy, formuláře, oznámení, nastavení, Markdown editor, mapy, seznamy, sdílení a pomocné postupy pro souběžné úpravy. Integrující aplikace odpovídá za své ukládání, oprávnění a API. Nepřebírejte jeho interní databázové tabulky jako veřejné rozhraní.
 
 ```js

@@ -54,7 +54,7 @@ def verify(path: Path, root: str, runtime: bool) -> None:
                 data = z.read(f"{root}/{doc}").decode("utf-8")
                 if any(fragment.casefold() in data.casefold() for fragment in forbidden):
                     raise ValueError(f"Internal operational information in public doc: {doc}")
-        if runtime and version == '0.18.7':
+        if runtime and version == '0.18.8':
             required = {root + '/img/app.svg', root + '/CHANGELOG.md', root + '/CHANGELOG.cs.md'}
             missing = required - set(names)
             if missing:
@@ -63,7 +63,7 @@ def verify(path: Path, root: str, runtime: bool) -> None:
             if icon.tag != '{http://www.w3.org/2000/svg}svg':
                 raise ValueError('Invalid SVG application icon')
             for filename in ('CHANGELOG.md', 'CHANGELOG.cs.md'):
-                if '## 0.18.7' not in z.read(root + '/' + filename).decode('utf-8'):
+                if '## 0.18.8' not in z.read(root + '/' + filename).decode('utf-8'):
                     raise ValueError('Changelog does not contain release version')
         if not runtime:
             # Ensure images in published GitHub source actually match referenced App Store metadata.

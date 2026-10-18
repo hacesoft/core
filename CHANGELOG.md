@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.8
+
+### Changed
+- Added a bilingual list of existing Hacesoft applications using Core, with GitHub links for GridSight and Sticky Notes and a separate Playground reference.
+- Clarified that these applications are not yet published in the Nextcloud App Store and will be added gradually.
+- Reused the already public card preview image for the large catalog preview to avoid an unverified secondary image source.
+- Updated version metadata and developer documentation.
+- No changes to Core public API, database schema, or application behavior.
+
 ## 0.18.7
 
 ### Added
