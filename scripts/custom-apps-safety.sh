@@ -54,7 +54,7 @@ hc_clean_custom_apps() {
 # zálohy starého kódu mimo custom_apps zůstávají.
 hc_cleanup_install_stage() {
     if [ -n "${WEB_CONTAINER:-}" ]; then
-        for hc_temp in "${REMOTE_TMP:-}" "${NEW_DIR:-}" "${LINT_STAGE:-}" "${REMOTE_TEST:-}"; do
+        for hc_temp in "${REMOTE_TMP:-}" "${NEW_DIR:-}" "${LINT_STAGE:-}" "${REMOTE_TEST_DIR:-}"; do
             case "$hc_temp" in
                 /tmp/*) docker exec "$WEB_CONTAINER" rm -rf -- "$hc_temp" >/dev/null 2>&1 || true ;;
             esac

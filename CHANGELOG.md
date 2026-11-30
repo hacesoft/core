@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.20.6
+
+- Use a dedicated third table column for the About logos.
+
+## 0.20.5
+
+- Print installer progress as each step starts and show the installed version, size and elapsed time at the end. Deploy and verify the packaged image assets during manual installation.
+- Align the About logos in a shared column and vertically centre their rows.
+
+## 0.20.4
+
+- Embed the packaged publisher and Core logos in the About bundle, and place each credit logo after its text.
+
+## 0.20.3
+
+- Show shared publisher and testing credits in an existing About card when an administrator locks full details. Hide the retired update button in legacy Sticky Notes.
+
+## 0.20.2
+
+- Display both bundled logos in About through Nextcloud routing, improve the contrast of the application icon, and use the HaCeSOFT brand spelling.
+
+## 0.20.1
+
+- Added opt-in Markdown-compatible controls, document validation, and application-resolved image references to the shared visual editor.
+
+## 0.20.0
+
+- Added an opt-in WYSIWYG editor with visual, HTML source and preview modes.
+- Added rich formatting, alignment, links, editable tables, tasks and a single-line title option.
+- Shared the emoji picker between Markdown and rich editing and added recent selections.
+- Preserved the Markdown interface used by Home Wiki. Rich editing loads a separate asset on demand.
+
+## 0.19.1
+
+- Applied Nextcloud collaboration-directory privacy and sharing policies. Restricted list and place collection queries to relevant grants and serialized shared mutations with grant changes.
+- Kept settings requests on the Nextcloud origin and bounded stored settings payloads.
+- Bounded map response bytes, image dimensions, upstream requests per account and cache lock files.
+- Hardened installer staging and updated Vite to a security-fixed version.
+- Reworked the bilingual GitHub documentation and added the security guide.
+
+## 0.19.0
+
+- Unified the About dialog with installed Nextcloud versions, the original app and Core icons, HaCeSoft publisher information and the Kytka testing credit.
+- Added global About and technical visibility for Nextcloud administrators, with server-side authorization, CSRF protection and defaults for each option.
+- Retired GitHub version checks and retained compatibility responses for contract v1 consumers.
+- Added eleven About languages, the packaged HaCeSoft logo, optional testing logos, and bilingual integration documentation.
+
 ## 0.18.8
 
 ### Changed

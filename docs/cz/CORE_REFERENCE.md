@@ -4,7 +4,7 @@
 
 # Shared App Core pro Nextcloud 35 — veřejné API
 
-Core `0.18.8` poskytuje společné služby aplikacím Hacesoft na Nextcloud 35. Instalační runtime archiv a zdrojový archiv se vydávají odděleně.
+Core `0.20.0` poskytuje společné služby aplikacím HaCeSoft na Nextcloud 35. Instalační runtime archiv a zdrojový archiv se vydávají odděleně.
 
 
 ## Jediný katalog
@@ -70,7 +70,7 @@ background.destroy()
 Veřejné režimy jsou `none`, `solid`, `gradient` a `image` s HTTPS URL bez přihlašovacích údajů. Core používá existující službu `settings`; každá aplikace musí zvolit vlastní namespace. Vlastní soubory obrázků, oprávnění a přesné vzhledy stávajících aplikací vyžadují jejich zdroje. Toto základní nastavení není jejich hotovou migrací.
 
 
-Živý náhled a čtecí náhled spotřebitele mají používat stejný `core.editor.render()` a `hc-core-markdown`. Aplikační syntaxi doplňuje `decoratePreview`; aplikace nemá vytvářet paralelní Markdown parser. U samostatného `editor.render()` se dekorátor zavolá nad vráceným fragmentem. Viz `EDITOR_RENDERING_CZ.md`.
+Živý náhled a čtecí náhled spotřebitele mají používat stejný `core.editor.render()` a `hc-core-markdown`. Aplikační syntaxi doplňuje `decoratePreview`; aplikace nemá vytvářet paralelní Markdown parser. U samostatného `editor.render()` se dekorátor zavolá nad vráceným fragmentem.
 
 
 Veřejné `core.concurrency` sjednocuje klientský revision/409 workflow a konflikt dialog. Serverová compare-and-swap kontrola zůstává povinností spotřebitele. Core jednotkové testy ověřují revision payload, rozpoznání 409 a volby dialogu; provozní multi-user test se provádí v konkrétní aplikaci.

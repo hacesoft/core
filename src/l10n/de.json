@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Diese Registerkarte wurde von einem Administrator gesperrt.",
+    "This card is locked by an administrator.": "Über die Anwendung",
+    "Application version": "Anwendungsversion",
+    "Publisher": "Herausgeber",
+    "Testing": "Tests",
+    "Testing acknowledgement": "Dank für die Tests",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Vielen Dank für die kontinuierlichen Tests, die Funktionsprüfung und das Feedback bei der Entwicklung der HaCeSOFT-Anwendungen.",
+    "Official website": "Offizielle Website",
+    "Source code": "Quellcode",
+    "Administrator settings": "Administrationseinstellungen",
+    "About visibility": "Sichtbarkeit der Anwendungsinformationen",
+    "Technical information visibility": "Sichtbarkeit technischer Informationen",
+    "All users": "Alle Benutzer",
+    "Administrators only": "Nur Administratoren",
+    "Save": "Speichern",
+    "Restore defaults": "Standardeinstellungen wiederherstellen",
+    "Settings saved": "Einstellungen gespeichert",
+    "Could not save settings": "Einstellungen konnten nicht gespeichert werden",
+    "Could not load About": "Anwendungsinformationen konnten nicht geladen werden",
+    "Unavailable": "Nicht verfügbar",
+    "Map cache": "Karten-Cache",
+    "Checking shared counters…": "Gemeinsame Zähler werden geprüft…",
+    "Shared counters available": "Gemeinsame Zähler verfügbar",
+    "Counters unavailable": "Zähler nicht verfügbar",
+    "Could not check counters": "Zähler konnten nicht geprüft werden"
+  }
+}

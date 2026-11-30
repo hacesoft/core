@@ -1,5 +1,52 @@
 # Historie změn
 
+## 0.20.6
+
+- Loga v kartě O aplikaci mají vlastní třetí sloupec tabulky.
+
+## 0.20.5
+
+- Instalátor vypisuje kroky průběžně a na konci zobrazí verzi, velikost a dobu instalace. Ruční instalace nasazuje a ověřuje také přibalená loga.
+- Loga v kartě O aplikaci jsou zarovnaná ve stejném sloupci a na výšku uprostřed řádku.
+
+## 0.20.4
+
+- Loga vydavatele a Core jsou součástí skriptu karty O aplikaci. Loga v informačních řádcích se zobrazují za textem.
+
+## 0.20.3
+
+- V otevřené kartě O aplikaci omezené správcem se zobrazují jen vydavatel a výchozí poděkování za testování. Ve starších Žlutých lístečcích je skryté původní tlačítko kontroly aktualizací.
+
+## 0.20.2
+
+- Zobrazení obou přibalených log v okně O aplikaci přes směrování Nextcloudu, lepší kontrast ikony aplikace a sjednocení názvu na HaCeSOFT.
+
+## 0.20.1
+
+- Sdílený vizuální editor může použít ovládání pro Markdown, ověřit obsah před přijetím změny a zobrazit obrázek z adresy dodané aplikací.
+
+## 0.20.0
+
+- Přidán volitelný vizuální editor s vizuálním režimem, HTML zdrojem a náhledem.
+- Doplněno formátování, zarovnání, odkazy, upravitelné tabulky, úkoly a režim bohatého titulku.
+- Sjednocen výběr emoji pro Markdown a vizuální editor, včetně nedávných voleb.
+- Zachováno rozhraní Markdown editoru používané Home Wiki. Vizuální editor načítá samostatný soubor až na vyžádání.
+
+## 0.19.1
+
+- Vyhledávání a změny sdílení respektují pravidla Nextcloudu. Výpisy seznamů a míst vycházejí z příslušných oprávnění a zápisy při souběhu používají společný zámek vlastníka.
+- Požadavky nastavení zůstávají na serveru Nextcloudu a uložené hodnoty mají omezenou velikost.
+- Omezeny velikosti a rozměry mapových odpovědí, počty stažení na účet i počet souborových zámků mezipaměti.
+- Zabezpečeny dočasné cesty instalátoru a aktualizován Vite.
+- Sjednocena dvojjazyčná dokumentace GitHubu a přidána příručka bezpečnosti.
+
+## 0.19.0
+
+- Sjednoceno okno O aplikaci se skutečnými verzemi z Nextcloudu, původními ikonami aplikace a Core, vydavatelem HaCeSoft a poděkováním Kytka.
+- Přidáno globální nastavení viditelnosti okna a technických informací pro správce, se serverovou autorizací, ochranou CSRF a nezávislými výchozími hodnotami.
+- Odstraněna githubová kontrola verzí a zachovány kompatibilní odpovědi pro aplikace používající kontrakt v1.
+- Doplněno jedenáct jazyků, přibalené logo HaCeSoft a podpora volitelného loga testování a dvojjazyčná dokumentace k napojení.
+
 ## 0.18.8
 
 ### Změněno

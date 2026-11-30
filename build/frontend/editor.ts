@@ -1,3 +1,6 @@
+import { createEmojiPicker } from './emoji-picker'
+import { createRichEditor } from './rich-editor-loader'
+
 /** Shared Markdown editor. Storage and access rights belong to the host app. */
 export interface EditorController {
   element: HTMLElement
@@ -24,27 +27,6 @@ export interface EditorOptions {
   decoratePreview?: (fragment: DocumentFragment, markdown: string) => void
 }
 const DATA_IMAGE = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i
-const EMOJI_RANGES: Array<[string, number, number]> = [
-  ['Faces', 0x1f600, 0x1f64f], ['People', 0x1f900, 0x1f9ff],
-  ['Animals', 0x1f400, 0x1f43f], ['Food', 0x1f950, 0x1f96f],
-  ['Activities', 0x1f3a0, 0x1f3ff], ['Travel', 0x1f680, 0x1f6ff],
-  ['Nature and objects', 0x1f300, 0x1f5ff], ['More', 0x1fa00, 0x1faff],
-  ['Symbols', 0x2300, 0x27bf],
-]
-const emojiCatalog = (): Array<{ category: string; symbol: string }> => {
-  const result: Array<{ category: string; symbol: string }> = [], seen = new Set<string>()
-  for (const [category, start, end] of EMOJI_RANGES) for (let point = start; point <= end; point++) {
-    const symbol = String.fromCodePoint(point)
-    if (/\p{Emoji_Presentation}/u.test(symbol) && !/\p{Emoji_Modifier}/u.test(symbol) && !seen.has(symbol)) {
-      seen.add(symbol); result.push({ category, symbol })
-    }
-  }
-  for (const code of ['CZ','SK','DE','AT','PL','GB','US','FR','IT','ES','UA','CA','AU','JP','CN','IN','BR','EU']) {
-    const symbol = [...code].map(letter => String.fromCodePoint(letter.charCodeAt(0) - 65 + 0x1f1e6)).join('')
-    result.push({ category: 'Flags', symbol })
-  }
-  return result
-}
 const safeMarkdownImageUrl = (value: string): string | null => {
   const url = safeUrl(value, true)
   return url ? url.replace(/\(/g, '%28').replace(/\)/g, '%29') : null
@@ -73,7 +55,7 @@ export const renderMarkdown = (markdown: string, resolveImageUrl?: (url: string)
         const url = safeUrl(resolved, image)
         if (url && image) {
           const element = document.createElement('img')
-          element.src = url; element.alt = match[2]; element.setAttribute('loading', 'lazy'); container.append(element)
+          element.referrerPolicy = 'no-referrer'; element.src = url; element.alt = match[2]; element.setAttribute('loading', 'lazy'); container.append(element)
         } else if (url) {
           const element = document.createElement('a')
           element.href = url; element.rel = 'noopener noreferrer'; element.textContent = match[2]; container.append(element)
@@ -143,6 +125,7 @@ export const renderMarkdown = (markdown: string, resolveImageUrl?: (url: string)
 }
 
 export const editor = Object.freeze({
+  createRich: createRichEditor,
   create(host: HTMLElement, options: EditorOptions = {}): EditorController {
     const label = (text: string): string => options.translate?.(text) ?? text
     const wrapper = document.createElement('div'); wrapper.className = 'hc-core-editor'
@@ -255,29 +238,8 @@ export const editor = Object.freeze({
       } catch (cause) { error(cause instanceof Error ? cause.message : String(cause)) }
     }
     addButton('Insert image', '🖼', () => fileInput.click())
-    const emojiPanel = document.createElement('div'); emojiPanel.className = 'hc-core-editor__picker'; emojiPanel.hidden = true
-    const emojiCategory = document.createElement('select'); emojiCategory.setAttribute('aria-label', label('Emoji category'))
-    const allEmoji = emojiCatalog()
-    for (const category of ['All emoji', ...new Set(allEmoji.map(item => item.category))]) {
-      const option = document.createElement('option'); option.value = category; option.textContent = label(category); emojiCategory.append(option)
-    }
-    const emojiSearch = document.createElement('input'); emojiSearch.type = 'search'; emojiSearch.placeholder = label('Find emoji')
-    const emojiGrid = document.createElement('div'); emojiGrid.className = 'hc-core-editor__emoji-grid'
-    const showEmoji = (): void => {
-      emojiGrid.replaceChildren()
-      const category = emojiCategory.value, query = emojiSearch.value.trim().toLowerCase()
-      for (const item of allEmoji) {
-        if (category !== 'All emoji' && category !== item.category) continue
-        if (query && !item.category.toLowerCase().includes(query) && !item.symbol.includes(query)
-            && ![...item.symbol].some(char => char.codePointAt(0)?.toString(16).includes(query.replace(/^u\+/, '')))) continue
-        const button = document.createElement('button'); button.type = 'button'; button.textContent = item.symbol
-        button.title = label(item.category) + ' ' + [...item.symbol].map(char => 'U+' + char.codePointAt(0)?.toString(16).toUpperCase()).join(' ')
-        button.addEventListener('click', () => { replace(item.symbol); emojiPanel.hidden = true }); emojiGrid.append(button)
-      }
-    }
-    emojiCategory.addEventListener('change', showEmoji); emojiSearch.addEventListener('input', showEmoji)
-    emojiPanel.append(emojiCategory, emojiSearch, emojiGrid)
-    addButton('Emoji library', '☺', () => { emojiPanel.hidden = !emojiPanel.hidden; if (!emojiPanel.hidden) { showEmoji(); emojiSearch.focus() } })
+    const oEmojiPicker = createEmojiPicker(label, oSymbol => replace(oSymbol))
+    addButton('Emoji library', '☺', oEmojiPicker.toggle)
 
     const imagePanel = document.createElement('div'); imagePanel.className = 'hc-core-editor__picker'; imagePanel.hidden = true
     const provider = document.createElement('select'); provider.setAttribute('aria-label', label('Image source'))
@@ -350,7 +312,7 @@ export const editor = Object.freeze({
         undo.push(previous); if (undo.length > 100) undo.shift(); redo.length = 0; changed()
       }
     })
-    wrapper.append(toolbar, emojiPanel, imagePanel, fileInput, input, preview, status); host.append(wrapper); render()
+    wrapper.append(toolbar, oEmojiPicker.element, imagePanel, fileInput, input, preview, status); host.append(wrapper); render()
     return {
       element: wrapper,
       getValue: () => input.value,
@@ -359,7 +321,7 @@ export const editor = Object.freeze({
       insertText(value: string): void { replace(value) },
       setReadOnly(value: boolean): void {
         readOnly = value; input.readOnly = value; headings.disabled = value; fileInput.disabled = value
-        emojiCategory.disabled = value; emojiSearch.disabled = value; imageSearch.disabled = value
+        oEmojiPicker.setReadOnly(value); imageSearch.disabled = value
         searchButton.disabled = value; provider.disabled = value; colors.disabled = value; fonts.disabled = value
         buttons.forEach(button => { button.disabled = value })
       },

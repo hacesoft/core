@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\HcSharedAppCore\Controller;
 
 use OCA\HcSharedAppCore\AppInfo\Application;
-use OCA\HcSharedAppCore\Service\GitHubReleaseResolver;
 use OCA\HcSharedAppCore\Service\MutationLock;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -14,18 +13,17 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IConfig;
 use OCP\IUserSession;
-use OCP\IUserManager;
-use OCP\IGroupManager;
-use OCP\Http\Client\IClientService;
+use OCP\Collaboration\Collaborators\ISearch;
+use OCP\Share\IManager;
+use OCP\Share\IShare;
 
 final class ApiController extends Controller {
     public function __construct(
         IRequest $request,
         private IConfig $config,
         private IUserSession $userSession,
-        private IUserManager $userManager,
-        private IGroupManager $groupManager,
-        private IClientService $clientService,
+        private ISearch $oCollaborators,
+        private IManager $oShares,
         private MutationLock $mutationLock,
     ) {
         parent::__construct(Application::APP_ID, $request);
@@ -52,91 +50,35 @@ final class ApiController extends Controller {
         return $oResponse;
     }
 
+    /** 0.19.0 — Compatibility response for cached clients. No external requests. */
     #[NoAdminRequired]
     #[NoCSRFRequired]
-    public function release(string $repository, bool $refresh = false, string $appId = ''): JSONResponse {
-        $this->requireUserId();
-        $safeRepository = trim($repository);
-        if (!preg_match('/^hacesoft\/[A-Za-z0-9_.-]{1,100}$/', $safeRepository)) {
-            return new JSONResponse(['available' => false, 'error' => 'Unsupported repository.'], 400);
-        }
-
-        $knownIds = ['hacesoft/core' => 'hc_shared_app_core', 'hacesoft/playground' => 'hc_shared_app_core_playground',
-            'hacesoft/gridsight' => 'hc_gridsight', 'hacesoft/nextcloud-stickynotes' => 'hc_stickynotes'];
-        $appId = $appId !== '' ? $appId : ($knownIds[strtolower($safeRepository)] ?? '');
-        if (!preg_match('/^[a-z][a-z0-9_]{1,63}$/', $appId)) {
-            return new JSONResponse(['available' => false, 'error' => 'A valid application ID is required.'], 400);
-        }
-        $cacheKey = GitHubReleaseResolver::cacheKey($safeRepository, $appId);
-        $cached = json_decode($this->getMigratedAppValue($cacheKey, '{}'), true);
-        $now = time();
-        if (!$refresh && is_array($cached) && isset($cached['checkedAt'])
-            && $now - (int)$cached['checkedAt'] < (!empty($cached['available']) ? 21600 : 300)) {
-            $cached['cached'] = true;
-            return new JSONResponse($cached);
-        }
-
-        try {
-            $release = $this->fetchLatestRelease($safeRepository, $appId);
-            $payload = [
-                'available' => true,
-                'repository' => $safeRepository,
-                'appId' => $appId,
-                'version' => (string)$release['version'],
-                'source' => (string)$release['source'],
-                'sourceUrl' => (string)$release['sourceUrl'],
-                'fileName' => $release['fileName'] ?? null,
-                'tag' => (string)$release['tag'],
-                'url' => (string)$release['url'],
-                'checkedAt' => $now,
-                'cached' => false,
-            ];
-            $this->config->setAppValue(Application::APP_ID, $cacheKey, json_encode($payload, JSON_THROW_ON_ERROR));
-            return new JSONResponse($payload);
-        } catch (\Throwable $exception) {
-            if (is_array($cached) && isset($cached['version'])) {
-                $cached['cached'] = true;
-                $cached['stale'] = true;
-                $cached['attemptedAt'] = $now;
-                return new JSONResponse($cached);
-            }
-            $payload = ['available' => false, 'repository' => $safeRepository,
-                'checkedAt' => $now, 'cached' => false,
-                'error' => 'Version check is temporarily unavailable.'];
-            $this->config->setAppValue(Application::APP_ID, $cacheKey, json_encode($payload, JSON_THROW_ON_ERROR));
-            return new JSONResponse($payload);
-        }
-    }
-
-    private function fetchLatestRelease(string $repository, string $appId): array {
-        $client = $this->clientService->newClient();
-        $options = [
-            'headers' => [
-                'Accept' => 'application/vnd.github+json',
-                'User-Agent' => 'HC-Shared-App-Core/' . Application::VERSION,
-                'X-GitHub-Api-Version' => '2022-11-28',
-            ],
-            'timeout' => 8,
-            'connect_timeout' => 4,
-        ];
-        return (new GitHubReleaseResolver())->resolve($client, $repository, $options, $appId);
+    public function release(): JSONResponse {
+        return new JSONResponse(['available' => false]);
     }
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function settings(string $namespace): JSONResponse {
         $userId = $this->requireUserId();
-        $safeNamespace = $this->validateNamespace($namespace);
-        $encoded = $this->getMigratedUserValue($userId, 'settings:' . $safeNamespace, '{}');
+        if (!preg_match('/^[a-z][a-z0-9_]{1,63}$/D', $namespace)) {
+            return new JSONResponse(['error' => 'Invalid settings namespace.'], 400);
+        }
+        $encoded = $this->getMigratedUserValue($userId, 'settings:' . $namespace, '{}');
         $values = json_decode($encoded, true);
 
-        return new JSONResponse(['values' => is_array($values) ? $values : []]);
+        return $this->privateJson(['values' => is_array($values) ? $values : []]);
     }
 
     #[NoAdminRequired]
     public function saveSettings(string $namespace, array $values = []): JSONResponse {
         $userId = $this->requireUserId();
-        $safeNamespace = $this->validateNamespace($namespace);
+        if (!preg_match('/^[a-z][a-z0-9_]{1,63}$/D', $namespace)) {
+            return new JSONResponse(['error' => 'Invalid settings namespace.'], 400);
+        }
+        if (count($values) > 256) {
+            return new JSONResponse(['error' => 'Too many settings values.'], 400);
+        }
         $safeValues = [];
         foreach ($values as $key => $value) {
             if (!is_string($key) || !preg_match('/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/', $key)) {
@@ -145,13 +87,20 @@ final class ApiController extends Controller {
             if (!is_string($value) && !is_int($value) && !is_float($value) && !is_bool($value) && $value !== null) {
                 return new JSONResponse(['error' => 'Invalid settings value.'], 400);
             }
+            if (is_string($value) && strlen($value) > 262144) {
+                return new JSONResponse(['error' => 'Settings value is too large.'], 400);
+            }
             $safeValues[$key] = $value;
+        }
+        $sEncoded = json_encode($safeValues);
+        if ($sEncoded === false || strlen($sEncoded) > 262144) {
+            return new JSONResponse(['error' => 'Invalid or oversized settings.'], 400);
         }
         $this->config->setUserValue(
             $userId,
             Application::APP_ID,
-            'settings:' . $safeNamespace,
-            json_encode($safeValues, JSON_THROW_ON_ERROR),
+            'settings:' . $namespace,
+            $sEncoded,
         );
 
         return new JSONResponse(['values' => $safeValues]);
@@ -168,76 +117,91 @@ final class ApiController extends Controller {
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function sharees(string $query = '', string $types = 'user,group'): JSONResponse {
-        $this->requireUserId();
-        $safeQuery = mb_substr(trim($query), 0, 80);
-        $allowedTypes = array_intersect(explode(',', $types), ['user', 'group']);
-        $items = [];
-        if (in_array('user', $allowedTypes, true)) {
-            foreach ($this->userManager->search($safeQuery, 20, 0) as $user) {
-                $items[] = ['id' => $user->getUID(), 'label' => $user->getDisplayName(), 'type' => 'user'];
+        // 0.19.1 — Delegate directory filtering to Nextcloud. Prefixes: a = array, i = integer, s = string.
+        $sUser = $this->requireUserId();
+        $sQuery = mb_substr(trim($query), 0, 80);
+        $iMinimum = $this->config->getSystemValueInt('sharing.minSearchStringLength', 0);
+        if (strlen($sQuery) < $iMinimum || $this->oShares->sharingDisabledForUser($sUser)) {
+            return new JSONResponse(['items' => []]);
+        }
+        $aTypes = [];
+        $aRequested = explode(',', $types, 8);
+        if (in_array('user', $aRequested, true)) {
+            $aTypes['users'] = IShare::TYPE_USER;
+        }
+        if (in_array('group', $aRequested, true) && $this->oShares->allowGroupSharing()) {
+            $aTypes['groups'] = IShare::TYPE_GROUP;
+        }
+        if ($aTypes === []) {
+            return new JSONResponse(['items' => []]);
+        }
+        $iConfiguredLimit = $this->config->getSystemValueInt('sharing.maxAutocompleteResults', 30);
+        $iLimit = $iConfiguredLimit > 0 ? min(30, $iConfiguredLimit) : 30;
+        [$aResults] = $this->oCollaborators->filteredSearch($sQuery, array_values($aTypes), false, Application::APP_ID, null, $iLimit, 0);
+        $aItems = [];
+        foreach ($aTypes as $sBucket => $iType) {
+            $sType = $iType === IShare::TYPE_USER ? 'user' : 'group';
+            foreach ([...($aResults['exact'][$sBucket] ?? []), ...($aResults[$sBucket] ?? [])] as $aResult) {
+                $sId = $aResult['value']['shareWith'] ?? null;
+                if (is_string($sId) && isset($aResult['label']) && is_string($aResult['label'])) {
+                    $aItems[$sType . ':' . $sId] = ['id' => $sId, 'label' => $aResult['label'], 'type' => $sType];
+                }
             }
         }
-        if (in_array('group', $allowedTypes, true)) {
-            foreach ($this->groupManager->search($safeQuery, 20, 0) as $group) {
-                $items[] = ['id' => $group->getGID(), 'label' => $group->getDisplayName(), 'type' => 'group'];
-            }
-        }
-        usort($items, static fn (array $left, array $right): int => strcasecmp($left['label'], $right['label']));
-
-        return new JSONResponse(['items' => array_slice($items, 0, 30)]);
+        usort($aItems, static fn (array $aLeft, array $aRight): int => strcasecmp($aLeft['label'], $aRight['label']));
+        return $this->privateJson(['items' => array_slice($aItems, 0, $iLimit)]);
     }
 
-    private function validateNamespace(string $namespace): string {
-        if (!preg_match('/^[a-z][a-z0-9_]{1,63}$/', $namespace)) {
-            throw new \InvalidArgumentException('Invalid settings namespace.');
-        }
-        return $namespace;
+    private function privateJson(array $aPayload): JSONResponse {
+        $oResponse = new JSONResponse($aPayload);
+        $oResponse->addHeader('Cache-Control', 'private, no-store');
+        return $oResponse;
     }
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function mapFavorites(): JSONResponse {
-        return new JSONResponse(['items' => $this->loadMapFavorites($this->requireUserId())]);
+        return $this->privateJson(['items' => $this->loadMapFavorites($this->requireUserId())]);
     }
 
     #[NoAdminRequired]
     public function addMapFavorite(array $favorite = []): JSONResponse {
         $userId = $this->requireUserId();
-        return $this->withFavoriteMutation($userId, function () use ($favorite): JSONResponse {
-        $items = $this->loadMapFavorites($userId);
-        $now = gmdate('c');
-        $item = $this->validateMapFavorite($favorite, 'place_' . bin2hex(random_bytes(8)), $now, $now);
-        $items[] = $item;
-        $this->saveMapFavorites($userId, $items);
-        return new JSONResponse(['item' => $item], 201);
+        return $this->withFavoriteMutation($userId, function () use ($userId, $favorite): JSONResponse {
+            $items = $this->loadMapFavorites($userId);
+            $now = gmdate('c');
+            $item = $this->validateMapFavorite($favorite, 'place_' . bin2hex(random_bytes(8)), $now, $now);
+            $items[] = $item;
+            $this->saveMapFavorites($userId, $items);
+            return new JSONResponse(['item' => $item], 201);
         });
     }
 
     #[NoAdminRequired]
     public function updateMapFavorite(string $id, array $changes = []): JSONResponse {
         $userId = $this->requireUserId();
-        return $this->withFavoriteMutation($userId, function () use ($id, $changes): JSONResponse {
-        $items = $this->loadMapFavorites($userId);
-        foreach ($items as $index => $existing) {
-            if (($existing['id'] ?? '') !== $id) continue;
-            $candidate = array_merge($existing, $changes, ['id' => $id, 'createdAt' => $existing['createdAt'], 'updatedAt' => gmdate('c')]);
-            $items[$index] = $this->validateMapFavorite($candidate, $id, (string)$existing['createdAt'], (string)$candidate['updatedAt']);
-            $this->saveMapFavorites($userId, $items);
-            return new JSONResponse(['item' => $items[$index]]);
-        }
-        return new JSONResponse(['error' => 'Favorite place was not found.'], 404);
+        return $this->withFavoriteMutation($userId, function () use ($userId, $id, $changes): JSONResponse {
+            $items = $this->loadMapFavorites($userId);
+            foreach ($items as $index => $existing) {
+                if (($existing['id'] ?? '') !== $id) continue;
+                $candidate = array_merge($existing, $changes, ['id' => $id, 'createdAt' => $existing['createdAt'], 'updatedAt' => gmdate('c')]);
+                $items[$index] = $this->validateMapFavorite($candidate, $id, (string)$existing['createdAt'], (string)$candidate['updatedAt']);
+                $this->saveMapFavorites($userId, $items);
+                return new JSONResponse(['item' => $items[$index]]);
+            }
+            return new JSONResponse(['error' => 'Favorite place was not found.'], 404);
         });
     }
 
     #[NoAdminRequired]
     public function deleteMapFavorite(string $id): JSONResponse {
         $userId = $this->requireUserId();
-        return $this->withFavoriteMutation($userId, function () use ($id): JSONResponse {
-        $items = $this->loadMapFavorites($userId);
-        $filtered = array_values(array_filter($items, static fn (array $item): bool => ($item['id'] ?? '') !== $id));
-        if (count($filtered) === count($items)) return new JSONResponse(['error' => 'Favorite place was not found.'], 404);
-        $this->saveMapFavorites($userId, $filtered);
-        return new JSONResponse(['deleted' => true]);
+        return $this->withFavoriteMutation($userId, function () use ($userId, $id): JSONResponse {
+            $items = $this->loadMapFavorites($userId);
+            $filtered = array_values(array_filter($items, static fn (array $item): bool => ($item['id'] ?? '') !== $id));
+            if (count($filtered) === count($items)) return new JSONResponse(['error' => 'Favorite place was not found.'], 404);
+            $this->saveMapFavorites($userId, $filtered);
+            return new JSONResponse(['deleted' => true]);
         });
     }
 
@@ -245,6 +209,8 @@ final class ApiController extends Controller {
     private function withFavoriteMutation(string $userId, callable $operation): JSONResponse {
         try {
             return $this->mutationLock->synchronized('map:favorites', $userId, $operation);
+        } catch (\InvalidArgumentException $e) {
+            return new JSONResponse(['error' => $e->getMessage()], 400);
         } catch (\RuntimeException $e) {
             if ($e->getCode() !== 409) throw $e;
             return new JSONResponse(['error' => 'Another edit is in progress. Please retry.'], 409);
@@ -261,27 +227,19 @@ final class ApiController extends Controller {
         $this->config->setUserValue($userId, Application::APP_ID, 'map:favorites', json_encode(array_values($items), JSON_THROW_ON_ERROR));
     }
 
-    private function getMigratedAppValue(string $key, string $default): string {
-        $missing = '__HC_SHARED_APP_CORE_MISSING__';
-        $value = $this->config->getAppValue(Application::APP_ID, $key, $missing);
-        if ($value !== $missing) return $value;
-        $legacy = $this->config->getAppValue(Application::LEGACY_APP_ID, $key, $missing);
-        if ($legacy === $missing) return $default;
-        $this->config->setAppValue(Application::APP_ID, $key, $legacy);
-        return $legacy;
-    }
-
     private function getMigratedUserValue(string $userId, string $key, string $default): string {
         $missing = '__HC_SHARED_APP_CORE_MISSING__';
         $value = $this->config->getUserValue($userId, Application::APP_ID, $key, $missing);
         if ($value !== $missing) return $value;
-        $legacy = $this->config->getUserValue($userId, Application::LEGACY_APP_ID, $key, $missing);
-        if ($legacy === $missing) return $default;
-        $this->config->setUserValue($userId, Application::APP_ID, $key, $legacy);
-        return $legacy;
+        return $this->config->getUserValue($userId, Application::LEGACY_APP_ID, $key, $default);
     }
 
     private function validateMapFavorite(array $value, string $id, string $createdAt, string $updatedAt): array {
+        foreach (['name', 'sourceApp', 'color', 'type', 'icon', 'note'] as $sField) {
+            if (isset($value[$sField]) && !is_string($value[$sField])) {
+                throw new \InvalidArgumentException('Invalid favorite place metadata.');
+            }
+        }
         $lat = filter_var($value['lat'] ?? null, FILTER_VALIDATE_FLOAT);
         $lon = filter_var($value['lon'] ?? null, FILTER_VALIDATE_FLOAT);
         if ($lat === false || $lon === false || $lat < -90 || $lat > 90 || $lon < -180 || $lon > 180) throw new \InvalidArgumentException('Invalid coordinates.');

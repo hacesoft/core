@@ -23,3 +23,5 @@ See [API and services](API.md) for lists and sharing details.
 - [Public services catalog](SERVICES.md)
 - [Background jobs](BACKGROUND_JOBS.md)
 - [Concurrent edits and conflicts](CONCURRENCY.md)
+
+- [Shared About integration](../../doc/ABOUT.md)

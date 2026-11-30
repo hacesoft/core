@@ -37,10 +37,10 @@ final class MapTileStore {
         } finally { fclose($handle); }
     }
 
-    /** Wait for the actual owner, never download without ownership. */
+    /** 0.19.1 — Bound the number of lock files while serializing identical tile requests. */
     public function withTile(string $hash, callable $callback): mixed {
         $this->validateHash($hash);
-        return $this->lock('maintenance', LOCK_SH, fn() => $this->lock('tile-' . $hash, LOCK_EX, $callback));
+        return $this->lock('maintenance', LOCK_SH, fn() => $this->lock('tile-bucket-' . substr($hash, 0, 3), LOCK_EX, $callback));
     }
 
     private function validateHash(string $hash): void {

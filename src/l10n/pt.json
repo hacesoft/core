@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Este separador foi bloqueado por um administrador.",
+    "This card is locked by an administrator.": "Sobre a aplicação",
+    "Application version": "Versão da aplicação",
+    "Publisher": "Editor",
+    "Testing": "Testes",
+    "Testing acknowledgement": "Agradecimento pelos testes",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Obrigado pelos testes contínuos, pela verificação do funcionamento e pelos comentários durante o desenvolvimento das aplicações HaCeSOFT.",
+    "Official website": "Site oficial",
+    "Source code": "Código-fonte",
+    "Administrator settings": "Definições de administração",
+    "About visibility": "Visibilidade da informação sobre a aplicação",
+    "Technical information visibility": "Visibilidade das informações técnicas",
+    "All users": "Todos os utilizadores",
+    "Administrators only": "Apenas administradores",
+    "Save": "Guardar",
+    "Restore defaults": "Repor predefinições",
+    "Settings saved": "Definições guardadas",
+    "Could not save settings": "Não foi possível guardar as definições",
+    "Could not load About": "Não foi possível carregar a informação sobre a aplicação",
+    "Unavailable": "Indisponível",
+    "Map cache": "Cache de mapas",
+    "Checking shared counters…": "A verificar contadores partilhados…",
+    "Shared counters available": "Contadores partilhados disponíveis",
+    "Counters unavailable": "Contadores indisponíveis",
+    "Could not check counters": "Não foi possível verificar os contadores"
+  }
+}

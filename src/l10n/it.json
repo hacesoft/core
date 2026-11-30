@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Questa scheda è stata bloccata da un amministratore.",
+    "This card is locked by an administrator.": "Informazioni sull’applicazione",
+    "Application version": "Versione dell’applicazione",
+    "Publisher": "Editore",
+    "Testing": "Test",
+    "Testing acknowledgement": "Ringraziamenti per i test",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Grazie per i test continui, la verifica del funzionamento e i riscontri forniti durante lo sviluppo delle applicazioni HaCeSOFT.",
+    "Official website": "Sito ufficiale",
+    "Source code": "Codice sorgente",
+    "Administrator settings": "Impostazioni di amministrazione",
+    "About visibility": "Visibilità delle informazioni sull’applicazione",
+    "Technical information visibility": "Visibilità delle informazioni tecniche",
+    "All users": "Tutti gli utenti",
+    "Administrators only": "Solo amministratori",
+    "Save": "Salva",
+    "Restore defaults": "Ripristina impostazioni predefinite",
+    "Settings saved": "Impostazioni salvate",
+    "Could not save settings": "Impossibile salvare le impostazioni",
+    "Could not load About": "Impossibile caricare le informazioni sull’applicazione",
+    "Unavailable": "Non disponibile",
+    "Map cache": "Cache delle mappe",
+    "Checking shared counters…": "Verifica dei contatori condivisi…",
+    "Shared counters available": "Contatori condivisi disponibili",
+    "Counters unavailable": "Contatori non disponibili",
+    "Could not check counters": "Impossibile verificare i contatori"
+  }
+}

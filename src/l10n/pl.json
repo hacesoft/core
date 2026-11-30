@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Ta karta została zablokowana przez administratora.",
+    "This card is locked by an administrator.": "O aplikacji",
+    "Application version": "Wersja aplikacji",
+    "Publisher": "Wydawca",
+    "Testing": "Testowanie",
+    "Testing acknowledgement": "Podziękowanie za testowanie",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Dziękujemy za regularne testowanie, weryfikowanie działania i przekazywanie uwag podczas tworzenia aplikacji HaCeSOFT.",
+    "Official website": "Oficjalna strona internetowa",
+    "Source code": "Kod źródłowy",
+    "Administrator settings": "Ustawienia administracyjne",
+    "About visibility": "Widoczność informacji o aplikacji",
+    "Technical information visibility": "Widoczność informacji technicznych",
+    "All users": "Wszyscy użytkownicy",
+    "Administrators only": "Tylko administratorzy",
+    "Save": "Zapisz",
+    "Restore defaults": "Przywróć ustawienia domyślne",
+    "Settings saved": "Ustawienia zapisane",
+    "Could not save settings": "Nie udało się zapisać ustawień",
+    "Could not load About": "Nie udało się wczytać informacji o aplikacji",
+    "Unavailable": "Niedostępne",
+    "Map cache": "Pamięć podręczna map",
+    "Checking shared counters…": "Sprawdzanie wspólnych liczników…",
+    "Shared counters available": "Wspólne liczniki dostępne",
+    "Counters unavailable": "Liczniki niedostępne",
+    "Could not check counters": "Nie udało się sprawdzić liczników"
+  }
+}

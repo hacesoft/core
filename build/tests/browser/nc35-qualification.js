@@ -21,8 +21,14 @@
     if (!core || core.apiVersion !== status.apiVersion || core.version !== status.version) throw Error('Frontend/backend mismatch')
     core.assertCompatible(root.dataset.requiredCoreVersion)
     await read('maps/providers', d => Array.isArray(d.providers))
-    await read('maps/runtime', d => d.backend === 'redis' && d.available === true && d.externalRequestsAllowed === true && d.tileStorage === 'shared-filesystem-v2')
-    await read('maps/diagnostics', d => Number.isFinite(d.cacheBytes) && Number.isFinite(d.cacheEntryCount))
+    const policy = await read('about/policy', d => ['canViewAbout', 'canViewTechnical', 'canManage'].every(key => typeof d[key] === 'boolean'))
+    if (policy.canViewAbout) {
+      await read('about/apps/hc_shared_app_core_playground', d => d.core?.version === status.installedVersion && d.publisher?.name === 'HaCeSoft')
+    }
+    if (policy.canViewTechnical) {
+      await read('maps/runtime', d => d.backend === 'redis' && d.available === true && d.externalRequestsAllowed === true && d.tileStorage === 'shared-filesystem-v2')
+      await read('maps/diagnostics', d => Number.isFinite(d.cacheBytes) && Number.isFinite(d.cacheEntryCount))
+    }
     await read('map-favorites', d => Array.isArray(d.items))
     await read('settings?namespace=hc_shared_app_core_playground', d => typeof d.values === 'object' && d.values !== null)
     await read('sharees?query=nc35-qualification-no-match', d => Array.isArray(d.items))

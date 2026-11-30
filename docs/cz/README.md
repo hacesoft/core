@@ -13,3 +13,5 @@
 - [Katalog veřejných služeb](SERVICES.md)
 - [Úlohy na pozadí](BACKGROUND_JOBS.md)
 - [Souběžné úpravy a konflikty](CONCURRENCY.md)
+
+- [Bezpečnost a oprávnění](SECURITY.md)

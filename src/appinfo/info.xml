@@ -3,6 +3,7 @@
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
     <id>hc_shared_app_core</id>
     <name>HC Shared App Core</name>
+    <name lang="cs">HC Shared App Core</name>
     <summary lang="en">Reusable components and services for Nextcloud applications</summary>
     <summary lang="cs">Sdílené komponenty a služby pro aplikace Nextcloudu</summary>
     <description lang="en"><![CDATA[# HC Shared App Core
@@ -27,14 +28,12 @@ Each consuming application remains responsible for its own business logic, acces
 
 ## Applications built on Core
 
-The following Hacesoft applications already exist and use HC Shared App Core. They are **not yet published in the Nextcloud App Store**; public releases will be added gradually after preparation and testing.
-
-- **[GridSight](https://github.com/hacesoft/GridSight)** — source repository on GitHub; not yet in the App Store.
-- **[Sticky Notes (Žluté lístečky)](https://github.com/hacesoft/nextcloud-stickynotes)** — source repository on GitHub; not yet in the App Store.
-- **Weather (Počasí)** — development version exists; public repository updates are being prepared.
-- **Places and Navigation (Navigace)** — development version exists; public repository updates are being prepared.
-- **Wiki** — currently developed locally, without a public repository.
-- **Family Tree (Rodokmen)** — existing project; no public repository link confirmed yet.
+- [GridSight](https://github.com/hacesoft/GridSight)
+- [Sticky Notes (Žluté lístečky)](https://github.com/hacesoft/StickyNotes)
+- [Weather (Počasí)](https://github.com/hacesoft/Weather)
+- [Places & Navigation](https://github.com/hacesoft/Places-and-Navigation)
+- [Home Wiki](https://github.com/hacesoft/Wiki)
+- [FamilyTree (Rodokmen)](https://github.com/hacesoft/familytree)
 
 **Developer example:** [HC Shared App Core Playground](https://github.com/hacesoft/Playground) is a separate demonstration/reference project, intended for GitHub, **not for publication in the Nextcloud App Store**. The source package also includes a minimal example under `build/examples/empty-app/`.
 
@@ -78,14 +77,12 @@ Aplikace využívající Core si nadále samy zajišťují vlastní logiku, ukl�
 
 ## Aplikace využívající Core
 
-Následující aplikace Hacesoft již existují a využívají HC Shared App Core. **Zatím nejsou zveřejněné v Nextcloud App Store**; jejich vydání budou do katalogu postupně přibývat po dokončení příprav a testování.
-
-- **[GridSight](https://github.com/hacesoft/GridSight)** — zdrojový repozitář na GitHubu, zatím bez vydání v App Store.
-- **[Žluté lístečky](https://github.com/hacesoft/nextcloud-stickynotes)** — zdrojový repozitář na GitHubu, zatím bez vydání v App Store.
-- **Počasí** — vývojová verze existuje; zveřejnění aktuálního repozitáře se připravuje.
-- **Navigace** — vývojová verze existuje; zveřejnění aktuálního repozitáře se připravuje.
-- **Wiki** — zatím pouze lokální projekt bez veřejného repozitáře.
-- **Rodokmen** — existující projekt, veřejný odkaz zatím není potvrzený.
+- [GridSight](https://github.com/hacesoft/GridSight)
+- [Sticky Notes (Žluté lístečky)](https://github.com/hacesoft/StickyNotes)
+- [Weather (Počasí)](https://github.com/hacesoft/Weather)
+- [Places & Navigation](https://github.com/hacesoft/Places-and-Navigation)
+- [Home Wiki](https://github.com/hacesoft/Wiki)
+- [FamilyTree (Rodokmen)](https://github.com/hacesoft/familytree)
 
 **Ukázková aplikace pro vývojáře:** [HC Shared App Core Playground](https://github.com/hacesoft/Playground) je samostatný demonstrační/referenční projekt zveřejňovaný na GitHubu, **nikoli v Nextcloud App Store**. Přímo ve zdrojích Core je navíc minimální příklad v `build/examples/empty-app/`.
 
@@ -107,7 +104,7 @@ Podporu dalších hlavních verzí Nextcloudu je nutné nejprve otestovat a samo
 
 **Hlášení problémů:** https://github.com/hacesoft/core/issues
 ]]></description>
-    <version>0.18.8</version>
+    <version>0.20.6</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Pavel Procházka</author>
     <namespace>HcSharedAppCore</namespace>

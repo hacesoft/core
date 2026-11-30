@@ -26,7 +26,9 @@ final class ListsController extends Controller {
 
     private function respond(callable $operation, int $success = 200): JSONResponse {
         try {
-            return new JSONResponse($operation(), $success);
+            $oResponse = new JSONResponse($operation(), $success);
+            $oResponse->addHeader('Cache-Control', 'private, no-store');
+            return $oResponse;
         } catch (\InvalidArgumentException $e) {
             return new JSONResponse(['error' => $e->getMessage()], 400);
         } catch (\RuntimeException $e) {
@@ -35,8 +37,8 @@ final class ListsController extends Controller {
         }
     }
 
+    // 0.19.1 — The first map list read may import personal legacy favorites.
     #[NoAdminRequired]
-    #[NoCSRFRequired]
     public function index(string $namespace): JSONResponse {
         return $this->respond(fn () => ['items' => $this->lists->lists($namespace, $this->uid())]);
     }

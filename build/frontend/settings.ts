@@ -19,8 +19,13 @@ const getRequestToken = (): string => {
 
 export const createSettingsClient = (sEndpoint: string, sNamespace: string): SettingsClient => {
   const sSafeNamespace = validateNamespace(sNamespace)
+  // 0.19.1 — Keep the Nextcloud request token on this origin.
+  const oEndpoint = new URL(sEndpoint, window.location.href)
+  if (oEndpoint.origin !== window.location.origin || !/^https?:$/.test(oEndpoint.protocol) || oEndpoint.username || oEndpoint.password) {
+    throw new Error('Settings endpoint must use the Nextcloud origin.')
+  }
   const fnRequest = async (sMethod: 'GET' | 'PUT', oValues?: CoreConfig): Promise<CoreConfig> => {
-    const oUrl = new URL(sEndpoint, window.location.href)
+    const oUrl = new URL(oEndpoint)
     oUrl.searchParams.set('namespace', sSafeNamespace)
     const oHeaders: Record<string, string> = { Accept: 'application/json' }
     const sToken = getRequestToken()
@@ -29,6 +34,8 @@ export const createSettingsClient = (sEndpoint: string, sNamespace: string): Set
     const oResponse = await fetch(oUrl.toString(), {
       method: sMethod,
       credentials: 'same-origin',
+      redirect: 'error',
+      cache: 'no-store',
       headers: oHeaders,
       body: oValues ? JSON.stringify({ values: oValues }) : undefined,
     })

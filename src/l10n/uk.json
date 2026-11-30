@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Цю вкладку заблокував адміністратор.",
+    "This card is locked by an administrator.": "Про застосунок",
+    "Application version": "Версія застосунку",
+    "Publisher": "Видавець",
+    "Testing": "Тестування",
+    "Testing acknowledgement": "Подяка за тестування",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Дякуємо за постійне тестування, перевірку роботи й відгуки під час розробки застосунків HaCeSOFT.",
+    "Official website": "Офіційний сайт",
+    "Source code": "Вихідний код",
+    "Administrator settings": "Налаштування адміністратора",
+    "About visibility": "Видимість інформації про застосунок",
+    "Technical information visibility": "Видимість технічної інформації",
+    "All users": "Усі користувачі",
+    "Administrators only": "Лише адміністратори",
+    "Save": "Зберегти",
+    "Restore defaults": "Відновити типові налаштування",
+    "Settings saved": "Налаштування збережено",
+    "Could not save settings": "Не вдалося зберегти налаштування",
+    "Could not load About": "Не вдалося завантажити інформацію про застосунок",
+    "Unavailable": "Недоступно",
+    "Map cache": "Кеш карт",
+    "Checking shared counters…": "Перевірка спільних лічильників…",
+    "Shared counters available": "Спільні лічильники доступні",
+    "Counters unavailable": "Лічильники недоступні",
+    "Could not check counters": "Не вдалося перевірити лічильники"
+  }
+}

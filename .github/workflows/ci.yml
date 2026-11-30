@@ -24,6 +24,8 @@ jobs:
           find src scripts build/tests build/tools -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Mutation lock regression test
         run: php build/tests/php/mutation_lock.php
+      - name: HTTP body limit test
+        run: php build/tests/php/map-response.php
       - name: Offline safety checks
         run: python3 scripts/check-uninstall-safety.py
       - name: Public documentation isolation

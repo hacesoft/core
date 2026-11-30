@@ -6,7 +6,7 @@ Shared App Core (`hc_shared_app_core`) provides reusable services for Nextcloud 
 
 ## App Store installation
 
-In Nextcloud administration, open **Apps**, find **Shared App Core**, and install it. This option becomes available once the app is publicly listed. No custom shell scripts should be required.
+In Nextcloud administration, open **Apps**, find **Shared App Core**, and install it. The catalog lists the released versions.
 
 ## Manual installation
 

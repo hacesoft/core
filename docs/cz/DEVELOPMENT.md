@@ -23,3 +23,5 @@ Pro podrobné chování seznamů a sdílení použijte [API a služby](API.md).
 - [Katalog veřejných služeb](SERVICES.md)
 - [Úlohy na pozadí](BACKGROUND_JOBS.md)
 - [Souběžné úpravy a konflikty](CONCURRENCY.md)
+
+- [Napojení společného okna O aplikaci](../../doc/ABOUT_CZ.md)

@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Een beheerder heeft dit tabblad vergrendeld.",
+    "This card is locked by an administrator.": "Over de toepassing",
+    "Application version": "Toepassingsversie",
+    "Publisher": "Uitgever",
+    "Testing": "Tests",
+    "Testing acknowledgement": "Dank voor het testen",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Bedankt voor het doorlopend testen, het controleren van de werking en het geven van feedback tijdens de ontwikkeling van HaCeSOFT-toepassingen.",
+    "Official website": "Officiële website",
+    "Source code": "Broncode",
+    "Administrator settings": "Beheerdersinstellingen",
+    "About visibility": "Zichtbaarheid van toepassingsinformatie",
+    "Technical information visibility": "Zichtbaarheid van technische informatie",
+    "All users": "Alle gebruikers",
+    "Administrators only": "Alleen beheerders",
+    "Save": "Opslaan",
+    "Restore defaults": "Standaardinstellingen herstellen",
+    "Settings saved": "Instellingen opgeslagen",
+    "Could not save settings": "Instellingen konden niet worden opgeslagen",
+    "Could not load About": "Toepassingsinformatie kon niet worden geladen",
+    "Unavailable": "Niet beschikbaar",
+    "Map cache": "Kaartcache",
+    "Checking shared counters…": "Gedeelde tellers controleren…",
+    "Shared counters available": "Gedeelde tellers beschikbaar",
+    "Counters unavailable": "Tellers niet beschikbaar",
+    "Could not check counters": "Tellers konden niet worden gecontroleerd"
+  }
+}

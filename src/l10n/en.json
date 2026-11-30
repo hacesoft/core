@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "About application",
+    "This card is locked by an administrator.": "This card is locked by an administrator.",
+    "Application version": "Application version",
+    "Publisher": "Publisher",
+    "Testing": "Testing",
+    "Testing acknowledgement": "Testing acknowledgement",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.",
+    "Official website": "Official website",
+    "Source code": "Source code",
+    "Administrator settings": "Administrator settings",
+    "About visibility": "About visibility",
+    "Technical information visibility": "Technical information visibility",
+    "All users": "All users",
+    "Administrators only": "Administrators only",
+    "Save": "Save",
+    "Restore defaults": "Restore defaults",
+    "Settings saved": "Settings saved",
+    "Could not save settings": "Could not save settings",
+    "Could not load About": "Could not load About",
+    "Unavailable": "Unavailable",
+    "Map cache": "Map cache",
+    "Checking shared counters…": "Checking shared counters…",
+    "Shared counters available": "Shared counters available",
+    "Counters unavailable": "Counters unavailable",
+    "Could not check counters": "Could not check counters"
+  }
+}

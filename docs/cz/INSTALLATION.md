@@ -6,7 +6,7 @@ Shared App Core (`hc_shared_app_core`) poskytuje společné služby pro aplikace
 
 ## Instalace z App Store
 
-V administraci Nextcloudu otevřete **Aplikace**, vyhledejte **Shared App Core** a zvolte instalaci. Tato možnost je dostupná až po veřejném vydání aplikace v katalogu. Instalátor nemusí spouštět vlastní shell skripty.
+V administraci Nextcloudu otevřete **Aplikace**, vyhledejte **Shared App Core** a zvolte instalaci. Katalog uvádí zveřejněné verze.
 
 ## Ruční instalace
 

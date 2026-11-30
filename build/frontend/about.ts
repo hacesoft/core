@@ -1,14 +1,19 @@
+/// <reference types="vite/client" />
+// 0.19.0 — Shared About and global visibility.
+// Prefixes: a = array, b = boolean, fn = function, i = number, o = object, s = string.
 import { translateAbout as tr } from './about-i18n'
 import { maps } from './maps'
-import { CORE_VERSION, isVersionAtLeast } from './version'
-
-export type UpdateState = 'current' | 'update-available' | 'ahead' | 'unavailable'
+import sPublisherLogo from '../../src/img/hacesoft.gif?inline'
+import sCoreLogo from '../../src/img/app.svg?inline'
 
 export interface ComponentInfo {
   id: string
-  name: string
-  version: string
-  repository: string
+  name?: string
+  version?: string
+  repository?: string
+  website?: string
+  iconUrl?: string
+  testing?: { name: string; iconUrl?: string }
   releaseNotes?: string
   documentation?: string
 }
@@ -17,291 +22,407 @@ export interface ApplicationRegistration extends ComponentInfo {
   core?: string
 }
 
-export interface UpdateResult extends ComponentInfo {
-  current: string
-  latest: string | null
-  latestVersion: string | null
-  latestUrl: string
-  state: UpdateState
-  updateAvailable: boolean
-  checkedAt: number | null
-  cached: boolean
-  stale: boolean
-  source: string | null
-  sourceUrl: string | null
-  fileName: string | null
+type Visibility = 'all' | 'admin'
+type VisibilitySettings = { about: Visibility; technical: Visibility }
+type AboutPolicy = {
+  canViewAbout: boolean
+  canViewTechnical: boolean
+  canManage: boolean
+  visibility?: VisibilitySettings
 }
 
-export interface UpdateSummary {
-  app: UpdateResult
-  core: UpdateResult
-}
+type AboutDetails = {
+  policy: AboutPolicy
+  app: { name: string | null; version: string | null; iconUrl: string | null; repository: string | null; website: string | null }
+  core: { version: string | null; iconUrl: string | null }
+} & AboutCredits
 
-export interface UpdateCheckOptions extends ComponentInfo {
-  endpoint?: string
-  refresh?: boolean
+type AboutCredits = {
+  publisher: { name: string; iconUrl: string | null; website?: string }
+  testing: { name: string; iconUrl: string | null }
 }
+type LockedAbout = AboutCredits & { policy: AboutPolicy }
 
 export interface AboutOptions {
   app?: ComponentInfo
+  heading?: string | false
+  showMapsRuntime?: boolean
+  // Accepted for compatibility with consumers of contract v1.
   requiredCoreVersion?: string
   coreRepository?: string
   endpoint?: string
-  heading?: string
   checkUpdates?: boolean
-  showMapsRuntime?: boolean
 }
+
+type UpdateResult = Readonly<ComponentInfo & {
+  current: string; latest: null; latestVersion: null; latestUrl: string
+  state: 'unavailable'; updateAvailable: false; checkedAt: null
+  cached: false; stale: false; source: null; sourceUrl: null; fileName: null
+}>
+type UpdateSummary = Readonly<{ app: UpdateResult; core: UpdateResult }>
+type UpdateCheckOptions = ComponentInfo & { endpoint?: string; refresh?: boolean }
 
 export interface AboutController {
   readonly element: HTMLElement
-  refresh(): Promise<UpdateSummary>
+  refresh(bLegacyRefresh?: boolean): Promise<UpdateSummary>
   destroy(): void
 }
 
-interface ReleaseResponse {
-  available?: boolean
-  version?: string
-  url?: string
-  checkedAt?: number
-  cached?: boolean
-  stale?: boolean
-  source?: string
-  sourceUrl?: string
-  fileName?: string
-}
-
-const sDefaultCoreRepository = 'https://github.com/hacesoft/core'
+const sCoreId = 'hc_shared_app_core'
+const sCoreName = 'HC Shared App Core'
+const sPolicyEvent = 'hc-shared-app-core-about-policy'
+const oDefaults: VisibilitySettings = { about: 'all', technical: 'admin' }
 let oRegisteredApplication: Readonly<ApplicationRegistration> | null = null
+let oPolicyRequest: Promise<AboutPolicy> | undefined
 
-const repositorySlug = (sRepository: string): string => {
-  const oMatch = /^https:\/\/github\.com\/(hacesoft\/[A-Za-z0-9_.-]+?)(?:\.git|\/)?$/.exec(sRepository.trim())
-  if (!oMatch?.[1]) throw new Error('Unsupported GitHub repository: ' + sRepository)
-  return oMatch[1]
+const nextcloud = () => (window as Window & {
+  OC?: { generateUrl?: (sPath: string) => string; requestToken?: string }
+}).OC
+
+/** Request policy or installed metadata from this Nextcloud instance. */
+const request = (sResource: string, oVisibility?: VisibilitySettings): Promise<Response> => {
+  const sPath = '/apps/hc_shared_app_core/api/v1/about/' + sResource
+  const oNextcloud = nextcloud()
+  const oHeaders: Record<string, string> = { Accept: 'application/json' }
+  if (oVisibility) {
+    oHeaders['Content-Type'] = 'application/json'
+    oHeaders.requesttoken = oNextcloud?.requestToken ?? ''
+  }
+  return fetch(oNextcloud?.generateUrl?.(sPath) ?? sPath, {
+    method: oVisibility ? 'PUT' : 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: oHeaders,
+    body: oVisibility ? JSON.stringify(oVisibility) : undefined,
+  })
 }
 
-const releaseEndpoint = (sEndpoint?: string): string => {
-  if (sEndpoint) return sEndpoint
-  const oWindow = window as Window & { OC?: { generateUrl?: (path: string) => string } }
-  return oWindow.OC?.generateUrl?.('/apps/hc_shared_app_core/api/v1/release') ?? '/apps/hc_shared_app_core/api/v1/release'
+/** Read fresh policy. Coalesce reads made together by menu and toolbar bindings. */
+const getPolicy = (): Promise<AboutPolicy> => {
+  oPolicyRequest ??= request('policy').then(async oResponse => {
+    if (!oResponse.ok) throw new Error(tr('Could not load About'))
+    return oResponse.json() as Promise<AboutPolicy>
+  }).finally(() => { oPolicyRequest = undefined })
+  return oPolicyRequest
 }
 
-const resolveState = (sCurrent: string, sLatest: string): UpdateState => {
-  if (isVersionAtLeast(sCurrent, sLatest) && isVersionAtLeast(sLatest, sCurrent)) return 'current'
-  return isVersionAtLeast(sCurrent, sLatest) ? 'ahead' : 'update-available'
+const savePolicy = async (oVisibility: VisibilitySettings): Promise<AboutPolicy> => {
+  const oResponse = await request('policy', oVisibility)
+  if (!oResponse.ok) throw new Error(tr('Could not save settings'))
+  const oPolicy = await oResponse.json() as AboutPolicy
+  document.dispatchEvent(new CustomEvent(sPolicyEvent, { detail: oPolicy }))
+  return oPolicy
 }
 
-export const checkComponentUpdate = async (oOptions: UpdateCheckOptions): Promise<UpdateResult> => {
-  const sSlug = repositorySlug(oOptions.repository)
-  const oUrl = new URL(releaseEndpoint(oOptions.endpoint), window.location.href)
-  oUrl.searchParams.set('repository', sSlug)
-  oUrl.searchParams.set('appId', oOptions.id)
-  if (oOptions.refresh) oUrl.searchParams.set('refresh', '1')
-  try {
-    const oResponse = await fetch(oUrl.toString(), {
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    })
-    if (!oResponse.ok) throw new Error('HTTP ' + oResponse.status)
-    const oPayload = await oResponse.json() as ReleaseResponse
-    if (!oPayload.available || !oPayload.version) throw new Error('Latest version is unavailable.')
-    const sState = resolveState(oOptions.version, oPayload.version)
-    return Object.freeze({
-      ...oOptions,
-      current: oOptions.version,
-      latest: oPayload.version,
-      latestVersion: oPayload.version,
-      latestUrl: oPayload.url ?? oOptions.repository + '/releases',
-      state: sState,
-      updateAvailable: sState === 'update-available',
-      checkedAt: oPayload.checkedAt ?? null,
-      cached: oPayload.cached ?? false,
-      stale: oPayload.stale ?? false,
-      source: oPayload.source ?? null,
-      sourceUrl: oPayload.sourceUrl ?? null,
-      fileName: oPayload.fileName ?? null,
-    })
-  } catch {
-    return Object.freeze({
-      ...oOptions,
-      current: oOptions.version,
-      latest: null,
-      latestVersion: null,
-      latestUrl: oOptions.repository + '/releases',
-      state: 'unavailable' as const,
-      updateAvailable: false,
-      checkedAt: null,
-      cached: false,
-      stale: false,
-      source: null,
-      sourceUrl: null,
-      fileName: null,
-    })
+/** Keep a host menu item or technical panel in sync with server visibility. */
+const bindVisibility = (oElement: HTMLElement, sSection: 'about' | 'technical' = 'about'): (() => void) => {
+  let iRequest = 0
+  const fnApply = (oPolicy: AboutPolicy): void => {
+    oElement.hidden = !(sSection === 'about' ? oPolicy.canViewAbout : oPolicy.canViewTechnical)
+  }
+  const fnRefresh = async (): Promise<void> => {
+    const iCurrent = ++iRequest
+    try {
+      const oPolicy = await getPolicy()
+      if (iCurrent === iRequest) fnApply(oPolicy)
+    } catch {
+      if (iCurrent === iRequest) oElement.hidden = true
+    }
+  }
+  const fnSaved = (oEvent: Event): void => {
+    ++iRequest
+    fnApply((oEvent as CustomEvent<AboutPolicy>).detail)
+  }
+  const fnVisible = (): void => {
+    if (document.visibilityState === 'visible') void fnRefresh()
+  }
+  oElement.classList.add('hc-shared-app-core-visibility-bound')
+  oElement.hidden = true
+  void fnRefresh()
+  window.addEventListener('focus', fnRefresh)
+  document.addEventListener('visibilitychange', fnVisible)
+  document.addEventListener(sPolicyEvent, fnSaved)
+  return () => {
+    ++iRequest
+    window.removeEventListener('focus', fnRefresh)
+    document.removeEventListener('visibilitychange', fnVisible)
+    document.removeEventListener(sPolicyEvent, fnSaved)
+    oElement.classList.remove('hc-shared-app-core-visibility-bound')
   }
 }
 
-const unavailableResult = (oInfo: ComponentInfo): UpdateResult => ({
-  ...oInfo,
-  current: oInfo.version,
-  latest: null,
-  latestVersion: null,
-  latestUrl: oInfo.releaseNotes ?? oInfo.repository + '/releases',
-  state: 'unavailable',
-  updateAvailable: false,
-  checkedAt: null,
-  cached: false,
-  stale: false,
-  source: null,
-  sourceUrl: null,
-  fileName: null,
+const registerApplication = (oApp: ApplicationRegistration): Readonly<ApplicationRegistration> => {
+  if (!/^[a-z][a-z0-9_]{1,63}$/.test(oApp.id)) throw new Error('Invalid application id: ' + oApp.id)
+  oRegisteredApplication = Object.freeze({ ...oApp })
+  return oRegisteredApplication
+}
+
+/** Keep contract v1 callers operational after retiring update checks. */
+const inactiveResult = (oComponent: ComponentInfo): UpdateResult => Object.freeze({
+  ...oComponent, current: oComponent.version ?? '', latest: null, latestVersion: null,
+  latestUrl: oComponent.repository ?? '', state: 'unavailable', updateAvailable: false,
+  checkedAt: null, cached: false, stale: false, source: null, sourceUrl: null, fileName: null,
+})
+const inactiveSummary = (oApp: ComponentInfo, sCoreVersion?: string): UpdateSummary => Object.freeze({
+  app: inactiveResult(oApp),
+  core: inactiveResult({ id: sCoreId, name: sCoreName, version: sCoreVersion }),
 })
 
-const registerApplication = (oApplication: ApplicationRegistration): Readonly<ApplicationRegistration> => {
-  if (!/^[a-z][a-z0-9_]{1,63}$/.test(oApplication.id)) throw new Error('Invalid application id: ' + oApplication.id)
-  repositorySlug(oApplication.repository)
-  oRegisteredApplication = Object.freeze({ ...oApplication })
-  return oRegisteredApplication
+export const checkComponentUpdate = async (oOptions: UpdateCheckOptions): Promise<UpdateResult> => inactiveResult(oOptions)
+function check(): Promise<UpdateSummary>
+function check(oOptions: UpdateCheckOptions): Promise<UpdateResult>
+async function check(oOptions?: UpdateCheckOptions): Promise<UpdateResult | UpdateSummary> {
+  return oOptions ? inactiveResult(oOptions) : inactiveSummary(oRegisteredApplication ?? { id: sCoreId })
 }
 
-const getRegistration = (): Readonly<ApplicationRegistration> | null => oRegisteredApplication
-
-const resolveRegistration = (oOptions: AboutOptions = {}): Readonly<ApplicationRegistration> => {
-  if (oOptions.app && oOptions.requiredCoreVersion) {
-    return Object.freeze({ ...oOptions.app, core: '>=' + oOptions.requiredCoreVersion })
+const safeUrl = (sValue: string | null | undefined, sKind: 'link' | 'image'): URL | null => {
+  if (!sValue) return null
+  try {
+    const oUrl = new URL(sValue, window.location.href)
+    if (oUrl.username || oUrl.password) return null
+    if (sKind === 'image') {
+      return oUrl.origin === window.location.origin && /^https?:$/.test(oUrl.protocol) ? oUrl : null
+    }
+    return /^https?:\/\//i.test(sValue) && /^https?:$/.test(oUrl.protocol) ? oUrl : null
+  } catch {
+    return null
   }
-  if (oOptions.app) return Object.freeze({ ...oOptions.app })
-  if (!oRegisteredApplication) throw new Error('No application is registered in Shared App Core About service.')
-  return oRegisteredApplication
 }
 
-export const checkRegisteredUpdates = async (sEndpoint?: string): Promise<UpdateSummary> => {
-  const oApplication = resolveRegistration()
-  const oCoreInfo: ComponentInfo = {
-    id: 'hc_shared_app_core',
-    name: 'Shared App Core',
-    version: CORE_VERSION,
-    repository: sDefaultCoreRepository,
-    releaseNotes: sDefaultCoreRepository + '/releases',
-  }
-  const [oAppResult, oCoreResult] = await Promise.all([
-    checkComponentUpdate({ ...oApplication, endpoint: sEndpoint }),
-    checkComponentUpdate({ ...oCoreInfo, endpoint: sEndpoint }),
-  ])
-  return Object.freeze({ app: oAppResult, core: oCoreResult })
+/** The optional bundled image comes from a build-time asset import, never from metadata. */
+const appendIcon = (oParent: HTMLElement, sSource?: string | null, sBundledImage?: string): void => {
+  const sFallback = safeUrl(sSource, 'image')?.href
+  const sImage = sBundledImage ?? sFallback
+  if (!sImage) return
+  const oIcon = document.createElement('img')
+  oIcon.alt = ''
+  oIcon.addEventListener('error', () => {
+    if (sBundledImage && sFallback && oIcon.getAttribute('src') === sBundledImage) {
+      oIcon.src = sFallback
+    } else {
+      oIcon.remove()
+    }
+  })
+  oIcon.src = sImage
+  oParent.append(oIcon)
 }
 
-const stateLabel = (sState: UpdateState): string => ({
-  current: tr('Current'),
-  'update-available': tr('Update available'),
-  ahead: tr('Newer than published'),
-  unavailable: tr('Update check unavailable'),
-})[sState]
+const createInfoTable = (): HTMLTableElement => {
+  const oTable = document.createElement('table')
+  oTable.className = 'hc-shared-app-core-about__metadata'
+  oTable.setAttribute('aria-label', tr('About application'))
+  oTable.createTBody()
+  return oTable
+}
 
-const appendLink = (oParent: HTMLElement, sLabel: string, sUrl: string): void => {
+const appendRow = (oTable: HTMLTableElement, sLabel: string, xValue: string | HTMLElement,
+  sIcon?: string | null, sBundledImage?: string): HTMLElement => {
+  const oRow = oTable.insertRow()
+  const oLabel = document.createElement('th')
+  const oValue = document.createElement('div')
+  oLabel.scope = 'row'
+  oLabel.textContent = sLabel
+  oRow.append(oLabel)
+  oValue.className = 'hc-shared-app-core-about__value'
+  oValue.append(xValue)
+  oRow.insertCell().append(oValue)
+  const oLogo = oRow.insertCell()
+  oLogo.className = 'hc-shared-app-core-about__logo'
+  appendIcon(oLogo, sIcon, sBundledImage)
+  return oValue
+}
+
+const appendLink = (oTable: HTMLTableElement, sLabel: string, sText: string, sUrl?: string | null): void => {
+  const oUrl = safeUrl(sUrl, 'link')
+  if (!oUrl) return
   const oLink = document.createElement('a')
-  oLink.href = sUrl
+  oLink.href = oUrl.href
   oLink.target = '_blank'
   oLink.rel = 'noopener noreferrer'
-  oLink.textContent = sLabel
-  oParent.append(oLink)
+  oLink.textContent = sText
+  appendRow(oTable, sLabel, oLink)
 }
 
-const renderAbout = (oElement: HTMLElement, sHeading: string, oSummary: UpdateSummary): void => {
-  const oHeading = document.createElement('h2')
-  oHeading.className = 'hc-shared-app-core-about__heading'
-  oHeading.textContent = sHeading
-  const oList = document.createElement('div')
-  oList.className = 'hc-shared-app-core-about__list'
-  for (const oResult of [oSummary.app, oSummary.core]) {
-    const oRow = document.createElement('article')
-    oRow.className = 'hc-shared-app-core-about__row hc-shared-app-core-about__row--' + oResult.state
-    const oName = document.createElement('div')
-    const oTitle = document.createElement('strong')
-    oTitle.textContent = oResult.name
-    const oLinks = document.createElement('span')
-    oLinks.className = 'hc-shared-app-core-about__links'
-    appendLink(oLinks, 'GitHub', oResult.repository)
-    appendLink(oLinks, tr('Release Notes'), oResult.releaseNotes ?? oResult.repository + '/releases')
-    if (oResult.documentation) appendLink(oLinks, tr('Documentation'), oResult.documentation)
-    oName.append(oTitle, oLinks)
-    const oInstalled = document.createElement('div')
-    const oInstalledLabel = document.createElement('small')
-    oInstalledLabel.textContent = tr('Installed')
-    const oInstalledValue = document.createElement('strong')
-    oInstalledValue.textContent = oResult.version
-    oInstalled.append(oInstalledLabel, oInstalledValue)
-    const oLatest = document.createElement('div')
-    const oLatestLabel = document.createElement('small')
-    oLatestLabel.textContent = tr('Latest')
-    oLatest.append(oLatestLabel)
-    if (oResult.latestVersion) appendLink(oLatest, oResult.latestVersion, oResult.latestUrl)
-    else {
-      const oUnknown = document.createElement('span')
-      oUnknown.textContent = '—'
-      oLatest.append(oUnknown)
+/** Render controls only after the server confirms administrator permissions. */
+const renderPolicyForm = (oVisibility: VisibilitySettings): HTMLFormElement => {
+  const oForm = document.createElement('form')
+  const oFields = document.createElement('fieldset')
+  const oTitle = document.createElement('legend')
+  const oSave = document.createElement('button')
+  const oReset = document.createElement('button')
+  const oStatus = document.createElement('p')
+  oTitle.textContent = tr('Administrator settings')
+  oFields.append(oTitle)
+  const fnSelect = (sLabel: string, sSelected: Visibility): HTMLSelectElement => {
+    const oLabel = document.createElement('label')
+    const oText = document.createElement('span')
+    const oSelect = document.createElement('select')
+    oText.textContent = tr(sLabel)
+    oSelect.add(new Option(tr('All users'), 'all'))
+    oSelect.add(new Option(tr('Administrators only'), 'admin'))
+    oSelect.value = sSelected
+    oLabel.append(oText, oSelect)
+    oFields.append(oLabel)
+    return oSelect
+  }
+  const oAbout = fnSelect('About visibility', oVisibility.about)
+  const oTechnical = fnSelect('Technical information visibility', oVisibility.technical)
+  const oActions = document.createElement('div')
+  oActions.className = 'hc-shared-app-core-about__actions'
+  oSave.type = 'submit'
+  oSave.textContent = tr('Save')
+  oReset.type = 'button'
+  oReset.textContent = tr('Restore defaults')
+  oStatus.setAttribute('role', 'status')
+  oActions.append(oSave, oReset)
+  oFields.append(oActions)
+  oForm.append(oFields, oStatus)
+  const fnSubmit = async (oValues: VisibilitySettings): Promise<void> => {
+    if (oFields.disabled) return
+    oFields.disabled = true
+    oStatus.textContent = ''
+    try {
+      const oPolicy = await savePolicy(oValues)
+      if (!oPolicy.visibility) throw new Error(tr('Could not save settings'))
+      oAbout.value = oPolicy.visibility.about
+      oTechnical.value = oPolicy.visibility.technical
+      oStatus.textContent = tr('Settings saved')
+    } catch {
+      oStatus.textContent = tr('Could not save settings')
+    } finally {
+      oFields.disabled = false
     }
-    const oState = document.createElement('span')
-    oState.className = 'hc-shared-app-core-about__state'
-    oState.textContent = stateLabel(oResult.state)
-    if (oResult.sourceUrl) oState.title = oResult.sourceUrl + (oResult.fileName ? '\n' + oResult.fileName : '') + (oResult.stale ? '\n' + tr('Stale cached result') : oResult.cached ? '\n' + tr('Cached result') : '')
-    oRow.append(oName, oInstalled, oLatest, oState)
-    oList.append(oRow)
   }
-  oElement.replaceChildren(oHeading, oList)
+  oForm.addEventListener('submit', oEvent => {
+    oEvent.preventDefault()
+    void fnSubmit({ about: oAbout.value as Visibility, technical: oTechnical.value as Visibility })
+  })
+  oReset.addEventListener('click', () => void fnSubmit(oDefaults))
+  return oForm
 }
 
-export const mountAbout = (oElement: HTMLElement, oOptions: AboutOptions = {}): AboutController => {
+const appendCredits = (oTable: HTMLTableElement, oCredits: AboutCredits, oTestingOverride?: ComponentInfo['testing']): void => {
+  appendRow(oTable, tr('Publisher'), oCredits.publisher.name, oCredits.publisher.iconUrl, sPublisherLogo)
+  const oTesting = oTestingOverride ?? oCredits.testing
+  const oCredit = appendRow(oTable, tr('Testing'), oTesting.name, oTesting.iconUrl)
+  if (!oTestingOverride) {
+    const oInfo = document.createElement('details')
+    const oSummary = document.createElement('summary')
+    const oText = document.createElement('p')
+    oSummary.textContent = 'ⓘ'
+    oSummary.setAttribute('aria-label', tr('Testing acknowledgement'))
+    oText.textContent = tr('Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.')
+    oInfo.append(oSummary, oText)
+    oCredit.append(oInfo)
+  }
+}
+
+const prependHeading = (oElement: HTMLElement, oOptions: AboutOptions): void => {
+  if (oOptions.heading !== false) {
+    const oHeading = document.createElement('h2')
+    oHeading.textContent = oOptions.heading ?? tr('About application')
+    oHeading.className = 'hc-shared-app-core-about__heading'
+    oElement.prepend(oHeading)
+  }
+}
+
+const renderLockedAbout = (oElement: HTMLElement, oCredits: AboutCredits, oOptions: AboutOptions): void => {
+  const oMessage = document.createElement('p')
+  const oTable = createInfoTable()
+  oMessage.setAttribute('role', 'status')
+  oMessage.textContent = tr('This card is locked by an administrator.')
+  appendCredits(oTable, oCredits)
+  oElement.replaceChildren(oMessage, oTable)
+  prependHeading(oElement, oOptions)
+}
+
+const renderAbout = (oElement: HTMLElement, oDetails: AboutDetails, oApp: ComponentInfo, oOptions: AboutOptions): void => {
+  const oIdentity = document.createElement('header')
+  const oName = document.createElement('strong')
+  const oTable = createInfoTable()
+  oIdentity.className = 'hc-shared-app-core-about__identity'
+  appendIcon(oIdentity, oApp.iconUrl ?? oDetails.app.iconUrl)
+  oName.textContent = oDetails.app.name || oApp.name || oApp.id
+  oIdentity.append(oName)
+  appendRow(oTable, tr('Application version'), oDetails.app.version ?? tr('Unavailable'))
+  appendRow(oTable, sCoreName, oDetails.core.version ?? tr('Unavailable'), oDetails.core.iconUrl, sCoreLogo)
+  appendCredits(oTable, oDetails, oApp.testing)
+  appendLink(oTable, tr('Official website'), oDetails.publisher.name, oApp.website || oDetails.app.website || oDetails.publisher.website)
+  appendLink(oTable, tr('Source code'), 'GitHub', oDetails.app.repository ?? oApp.repository)
+  oElement.replaceChildren(oIdentity, oTable)
+  prependHeading(oElement, oOptions)
+  if (oDetails.policy.canManage && oDetails.policy.visibility) {
+    oElement.append(renderPolicyForm(oDetails.policy.visibility))
+  }
+}
+
+const mountAbout = (oElement: HTMLElement, oOptions: AboutOptions = {}): AboutController => {
+  const oApp = oOptions.app ?? oRegisteredApplication
+  if (!oApp) throw new Error('No application is registered in Shared App Core About service.')
+  let iRequest = 0
   let bDestroyed = false
-  const oApplication = resolveRegistration(oOptions)
-  const sCoreRepository = oOptions.coreRepository ?? sDefaultCoreRepository
-  const oCoreInfo: ComponentInfo = {
-    id: 'hc_shared_app_core',
-    name: 'Shared App Core',
-    version: CORE_VERSION,
-    repository: sCoreRepository,
-    releaseNotes: sCoreRepository + '/releases',
-  }
-  const fnSummary = (oAppResult: UpdateResult, oCoreResult: UpdateResult): UpdateSummary => Object.freeze({
-    app: oAppResult,
-    core: oCoreResult,
-  })
-  const oInitial = fnSummary(unavailableResult(oApplication), unavailableResult(oCoreInfo))
-  const sHeading = oOptions.heading ?? tr('About application')
+  const bInitiallyHidden = oElement.hidden
   oElement.classList.add('hc-shared-app-core-about')
-  let sRuntime = tr('Map cache') + ': ' + tr('Checking shared counters…')
-  const fnRender = (oSummary: UpdateSummary): void => {
-    renderAbout(oElement, sHeading, oSummary)
-    if (oOptions.showMapsRuntime) { const oRuntime = document.createElement('p'); oRuntime.dataset.coreMapsRuntime = 'true'; oRuntime.textContent = sRuntime; oElement.append(oRuntime) }
+  oElement.hidden = true
+  const fnRefresh = async (): Promise<UpdateSummary> => {
+    if (bDestroyed) return inactiveSummary(oApp)
+    const iCurrent = ++iRequest
+    try {
+      const oResponse = await request('apps/' + encodeURIComponent(oApp.id))
+      if (bDestroyed || iCurrent !== iRequest) return inactiveSummary(oApp)
+      if (oResponse.status === 403) {
+        const oLocked = await oResponse.json() as LockedAbout
+        if (bDestroyed || iCurrent !== iRequest) return inactiveSummary(oApp)
+        if (oLocked.policy?.canViewAbout !== false || !oLocked.publisher || !oLocked.testing) {
+          throw new Error(tr('Could not load About'))
+        }
+        renderLockedAbout(oElement, oLocked, oOptions)
+        oElement.hidden = false
+        return inactiveSummary(oApp)
+      }
+      if (!oResponse.ok) throw new Error(tr('Could not load About'))
+      const oDetails = await oResponse.json() as AboutDetails
+      if (bDestroyed || iCurrent !== iRequest) return inactiveSummary(oApp)
+      renderAbout(oElement, oDetails, oApp, oOptions)
+      oElement.hidden = false
+      if (oOptions.showMapsRuntime && oDetails.policy.canViewTechnical) {
+        const oStatus = document.createElement('p')
+        oStatus.textContent = tr('Map cache') + ' · ' + tr('Checking shared counters…')
+        oElement.append(oStatus)
+        void maps.runtime.get().then(oRuntime => {
+          oStatus.textContent = tr('Map cache') + ' · ' + tr(oRuntime.available ? 'Shared counters available' : 'Counters unavailable')
+        }, () => { oStatus.textContent = tr('Could not check counters') })
+      }
+      return inactiveSummary({ ...oApp, version: oDetails.app.version ?? undefined }, oDetails.core.version ?? undefined)
+    } catch {
+      if (!bDestroyed && iCurrent === iRequest) {
+        const oError = document.createElement('p')
+        oError.setAttribute('role', 'status')
+        oError.textContent = tr('Could not load About')
+        oElement.replaceChildren(oError)
+        oElement.hidden = false
+      }
+      return inactiveSummary(oApp)
+    }
   }
-  fnRender(oInitial)
-  if (oOptions.showMapsRuntime) void maps.runtime.get().then(oState => { sRuntime = tr('Map cache') + ': ' + oState.backend + (oState.available ? ' – ' + tr('Shared counters available') : ' – ' + tr('Counters unavailable')) }, () => { sRuntime = tr('Map cache') + ': ' + tr('Could not check counters') }).then(() => { if (!bDestroyed) { const oRuntime = oElement.querySelector('[data-core-maps-runtime]'); if (oRuntime) oRuntime.textContent = sRuntime } })
-  const fnRefresh = async (bRefresh = true): Promise<UpdateSummary> => {
-    const oSummary = oOptions.checkUpdates === false
-      ? oInitial
-      : fnSummary(...await Promise.all([
-          checkComponentUpdate({ ...oApplication, endpoint: oOptions.endpoint, refresh: bRefresh }),
-          checkComponentUpdate({ ...oCoreInfo, endpoint: oOptions.endpoint, refresh: bRefresh }),
-        ]))
-    if (!bDestroyed) fnRender(oSummary)
-    return oSummary
-  }
-  void fnRefresh(false)
+  void fnRefresh()
   return Object.freeze({
     element: oElement,
     refresh: fnRefresh,
     destroy(): void {
       bDestroyed = true
       oElement.replaceChildren()
+      oElement.hidden = bInitiallyHidden
       oElement.classList.remove('hc-shared-app-core-about')
     },
   })
 }
 
-function checkUpdates(): Promise<UpdateSummary>
-function checkUpdates(oOptions: UpdateCheckOptions): Promise<UpdateResult>
-function checkUpdates(oOptions?: UpdateCheckOptions): Promise<UpdateSummary | UpdateResult> {
-  return oOptions ? checkComponentUpdate(oOptions) : checkRegisteredUpdates()
-}
-
-export const updates = Object.freeze({ check: checkUpdates, checkComponent: checkComponentUpdate })
-export const about = Object.freeze({ register: registerApplication, getRegistration, mount: mountAbout })
+export const updates = Object.freeze({ check, checkComponent: checkComponentUpdate })
+export const about = Object.freeze({
+  register: registerApplication,
+  getRegistration: () => oRegisteredApplication,
+  getPolicy,
+  bindVisibility,
+  mount: mountAbout,
+})

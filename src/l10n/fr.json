@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Cette section a été verrouillée par un administrateur.",
+    "This card is locked by an administrator.": "À propos de l’application",
+    "Application version": "Version de l’application",
+    "Publisher": "Éditeur",
+    "Testing": "Tests",
+    "Testing acknowledgement": "Remerciements pour les tests",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Merci pour les tests réguliers, la vérification du fonctionnement et les retours pendant le développement des applications HaCeSOFT.",
+    "Official website": "Site web officiel",
+    "Source code": "Code source",
+    "Administrator settings": "Paramètres d’administration",
+    "About visibility": "Visibilité de la rubrique À propos",
+    "Technical information visibility": "Visibilité des informations techniques",
+    "All users": "Tous les utilisateurs",
+    "Administrators only": "Administrateurs uniquement",
+    "Save": "Enregistrer",
+    "Restore defaults": "Rétablir les valeurs par défaut",
+    "Settings saved": "Paramètres enregistrés",
+    "Could not save settings": "Impossible d’enregistrer les paramètres",
+    "Could not load About": "Impossible de charger les informations de l’application",
+    "Unavailable": "Indisponible",
+    "Map cache": "Cache cartographique",
+    "Checking shared counters…": "Vérification des compteurs partagés…",
+    "Shared counters available": "Compteurs partagés disponibles",
+    "Counters unavailable": "Compteurs indisponibles",
+    "Could not check counters": "Impossible de vérifier les compteurs"
+  }
+}

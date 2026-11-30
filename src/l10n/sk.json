@@ -1,0 +1,29 @@
+{
+  "translations": {
+    "About application": "Túto kartu uzamkol správca.",
+    "This card is locked by an administrator.": "O aplikácii",
+    "Application version": "Verzia aplikácie",
+    "Publisher": "Vydavateľ",
+    "Testing": "Testovanie",
+    "Testing acknowledgement": "Poďakovanie za testovanie",
+    "Thanks for ongoing testing, verifying functionality and providing feedback during the development of HaCeSOFT applications.": "Poďakovanie za priebežné používateľské testovanie, overovanie funkčnosti a poskytovanie spätnej väzby pri vývoji aplikácií HaCeSOFT.",
+    "Official website": "Oficiálne stránky",
+    "Source code": "Zdrojový kód",
+    "Administrator settings": "Správcovské nastavenia",
+    "About visibility": "Viditeľnosť okna O aplikácii",
+    "Technical information visibility": "Viditeľnosť technických informácií",
+    "All users": "Všetci používatelia",
+    "Administrators only": "Iba správcovia",
+    "Save": "Uložiť",
+    "Restore defaults": "Obnoviť predvolené nastavenia",
+    "Settings saved": "Nastavenia boli uložené",
+    "Could not save settings": "Nastavenia sa nepodarilo uložiť",
+    "Could not load About": "Okno O aplikácii sa nepodarilo načítať",
+    "Unavailable": "Nedostupné",
+    "Map cache": "Pamäť máp",
+    "Checking shared counters…": "Zisťujem stav spoločných počítadiel…",
+    "Shared counters available": "Spoločné počítadlá dostupné",
+    "Counters unavailable": "Počítadlá nedostupné",
+    "Could not check counters": "Stav počítadiel nemožno overiť"
+  }
+}

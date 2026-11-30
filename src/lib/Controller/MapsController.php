@@ -6,6 +6,7 @@ namespace OCA\HcSharedAppCore\Controller;
 
 use OCA\HcSharedAppCore\AppInfo\Application;
 use OCA\HcSharedAppCore\Http\MapTileResponse;
+use OCA\HcSharedAppCore\Service\AboutPolicy;
 use OCA\HcSharedAppCore\Service\MapService;
 use OCA\HcSharedAppCore\Service\MapRequestException;
 use OCP\AppFramework\Controller;
@@ -22,6 +23,7 @@ final class MapsController extends Controller {
         private readonly MapService $maps,
         private readonly IUserSession $userSession,
         private readonly IGroupManager $groupManager,
+        private readonly AboutPolicy $oAboutPolicy,
     ) { parent::__construct(Application::APP_ID, $request); }
 
     #[NoAdminRequired]
@@ -34,9 +36,9 @@ final class MapsController extends Controller {
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function tile(string $provider, string $mapset, int $tileSize, int $z, int $x, int $y): MapTileResponse|JSONResponse {
-        $this->requireUser();
+        $sUid = $this->requireUser();
         try {
-            $tile = $this->maps->tile($provider, $mapset, $tileSize, $z, $x, $y);
+            $tile = $this->maps->tile($provider, $mapset, $tileSize, $z, $x, $y, $sUid);
             return new MapTileResponse($tile['content'], $tile['mime'], $tile['headers']);
         } catch (\InvalidArgumentException $exception) {
             return new JSONResponse(['error' => $exception->getMessage()], 400);
@@ -52,23 +54,32 @@ final class MapsController extends Controller {
         }
     }
 
+    /** 0.19.0 — Shared technical visibility. Prefixes: a = array, o = object. */
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function diagnostics(): JSONResponse {
-        $userId = $this->requireUser();
-        return new JSONResponse([
-            ...$this->maps->diagnostics(),
-            'canManage' => $this->groupManager->isAdmin($userId),
-        ]);
+        $aPolicy = $this->oAboutPolicy->permissions();
+        if (!$aPolicy['canViewTechnical']) {
+            return new JSONResponse(['error' => 'Technical information is restricted.'], 403);
+        }
+        $aDiagnostics = $this->maps->diagnostics();
+        if (!$aPolicy['canManage']) {
+            unset($aDiagnostics['lastProviderError']);
+        }
+        $oResponse = new JSONResponse([...$aDiagnostics, 'canManage' => $aPolicy['canManage']]);
+        $oResponse->addHeader('Cache-Control', 'no-store');
+        return $oResponse;
     }
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function runtime(): JSONResponse {
-        $this->requireUser();
-        $response = new JSONResponse($this->maps->runtimeStatus());
-        $response->addHeader('Cache-Control', 'no-store');
-        return $response;
+        if (!$this->oAboutPolicy->permissions()['canViewTechnical']) {
+            return new JSONResponse(['error' => 'Technical information is restricted.'], 403);
+        }
+        $oResponse = new JSONResponse($this->maps->runtimeStatus());
+        $oResponse->addHeader('Cache-Control', 'no-store');
+        return $oResponse;
     }
 
     public function offerKey(string $provider, string $sourceApp, string $key, bool $activate = true): JSONResponse {

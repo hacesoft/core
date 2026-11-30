@@ -13,3 +13,5 @@
 - [Public services catalog](SERVICES.md)
 - [Background jobs](BACKGROUND_JOBS.md)
 - [Concurrent edits and conflicts](CONCURRENCY.md)
+
+- [Security and access control](SECURITY.md)

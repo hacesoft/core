@@ -7,6 +7,7 @@ namespace OCA\HcSharedAppCore\Service;
 use OCA\HcSharedAppCore\AppInfo\Application;
 use OCP\Files\IAppData;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IConfig;
@@ -23,6 +24,11 @@ final class MapService {
     private const DEFAULT_EXTERNAL_REQUESTS_PER_MINUTE = 5000;
 
     private readonly ICache $runtimeCache;
+
+    // 0.19.1 — Limits for upstream responses and per-account cache misses.
+    private const MAX_TILE_BYTES = 4194304;
+    private const MAX_TILE_DIMENSION = 1024;
+    private const USER_UPSTREAM_REQUESTS_PER_MINUTE = 600;
 
     public function __construct(
         private readonly IAppData $appData,
@@ -50,7 +56,7 @@ final class MapService {
         return $result;
     }
 
-    public function tile(string $provider, string $mapset, int $tileSize, int $z, int $x, int $y): array {
+    public function tile(string $provider, string $mapset, int $tileSize, int $z, int $x, int $y, string $sUid): array {
         $this->providers->validateTile($provider, $mapset, $tileSize, $z, $x, $y);
         $allowed = $this->config->getAppValue(Application::APP_ID, "maps:provider:$provider:allowed-mapsets-v2", '__legacy__');
         if ($allowed === '__legacy__') {
@@ -69,7 +75,7 @@ final class MapService {
         }
         $this->increment('misses');
         try {
-            return $this->tileStore->withTile($hash, function () use ($hash, $cacheKey, $provider, $mapset, $tileSize, $z, $x, $y): array {
+            return $this->tileStore->withTile($hash, function () use ($hash, $provider, $mapset, $tileSize, $z, $x, $y, $sUid): array {
                 $entry = $this->tileStore->get($hash);
                 if ($entry !== null && $entry['freshUntil'] > time()) {
                     $this->increment('misses', -1); $this->increment('hits'); $this->increment('deduplicated');
@@ -84,6 +90,7 @@ final class MapService {
                     }
                 }
                 try {
+                    $this->consumeRate('account', self::USER_UPSTREAM_REQUESTS_PER_MINUTE, $sUid);
                     $this->consumeRate('tile', (int)$this->config->getAppValue(Application::APP_ID, 'maps:tile-rpm', (string)self::DEFAULT_TILE_REQUESTS_PER_MINUTE));
                     $this->consumeRate('external', (int)$this->config->getAppValue(Application::APP_ID, 'maps:external-rpm', (string)self::DEFAULT_EXTERNAL_REQUESTS_PER_MINUTE));
                     $url = $this->providers->tileUrl($provider, $mapset, $tileSize, $z, $x, $y, $this->activeKey($provider));
@@ -91,13 +98,14 @@ final class MapService {
                     if (!empty($entry['etag'])) $headers['If-None-Match'] = $entry['etag'];
                     if (!empty($entry['lastModified'])) $headers['If-Modified-Since'] = $entry['lastModified'];
                     $this->increment('external');
-                    $response = $this->clientService->newClient()->get($url, ['timeout' => 12, 'connect_timeout' => 5, 'allow_redirects' => false, 'headers' => $headers]);
+                    $response = $this->clientService->newClient()->get($url, ['timeout' => 12, 'connect_timeout' => 5, 'allow_redirects' => false, 'http_errors' => false, 'stream' => true, 'read_timeout' => 5, 'headers' => $headers]);
                     $status = $response->getStatusCode();
+                    $sBody = $this->readTileBody($response, $status >= 200 && $status < 300);
                     if ($status === 304 && $entry !== null) {
                         $next = $entry;
                         $this->increment('revalidated');
                     } else {
-                        $content = (string)$response->getBody();
+                        $content = $sBody;
                         $mime = $this->imageMime($content);
                         if ($status < 200 || $status >= 300 || $mime === null) throw new \RuntimeException('The provider returned an invalid tile response.');
                         $next = ['content' => $content, 'mime' => $mime, 'provider' => $provider];
@@ -135,10 +143,35 @@ final class MapService {
         }
     }
 
+    /** Read at most the supported image size from Nextcloud's streamed HTTP response. */
+    private function readTileBody(IResponse $oResponse, bool $bRead): string {
+        $xStream = $oResponse->getBody();
+        if (!is_resource($xStream)) {
+            if (!$bRead && $xStream === null) return '';
+            throw new \RuntimeException('The provider did not return a readable stream.');
+        }
+        try {
+            if (!$bRead) return '';
+            $sLength = $oResponse->getHeader('Content-Length');
+            if (ctype_digit($sLength) && (float)$sLength > self::MAX_TILE_BYTES) {
+                throw new \RuntimeException('Map tile is too large.');
+            }
+            $sBody = stream_get_contents($xStream, self::MAX_TILE_BYTES + 1);
+            if ($sBody === false || strlen($sBody) > self::MAX_TILE_BYTES || !feof($xStream)) {
+                throw new \RuntimeException('Map tile is oversized or incomplete.');
+            }
+            return $sBody;
+        } finally {
+            fclose($xStream);
+        }
+    }
+
     private function imageMime(string $content): ?string {
-        if (strlen($content) > 4194304) return null;
+        if (strlen($content) > self::MAX_TILE_BYTES) return null;
         $info = @getimagesizefromstring($content);
-        $mime = is_array($info) ? ($info['mime'] ?? '') : '';
+        if ($info === false || $info[0] < 1 || $info[1] < 1
+            || $info[0] > self::MAX_TILE_DIMENSION || $info[1] > self::MAX_TILE_DIMENSION) return null;
+        $mime = $info['mime'] ?? '';
         return in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true) ? $mime : null;
     }
 
@@ -242,12 +275,21 @@ final class MapService {
             || $externalRequestsPerMinute < 10 || $externalRequestsPerMinute > 5000) {
             throw new \InvalidArgumentException('Map service limits are outside the supported range.');
         }
+        $aValidatedMapsets = [];
         foreach ($allowedMapsets as $provider => $mapsets) {
             $definition = $this->providers->get((string)$provider);
-            if (!is_array($mapsets) || array_diff($mapsets, $definition['mapsets']) !== []) {
+            if (!is_array($mapsets) || count($mapsets) > count($definition['mapsets'])) {
                 throw new \InvalidArgumentException('Invalid allowed mapsets configuration.');
             }
-            $this->config->setAppValue(Application::APP_ID, "maps:provider:$provider:allowed-mapsets-v2", implode(',', $mapsets));
+            foreach ($mapsets as $sMapset) {
+                if (!in_array($sMapset, $definition['mapsets'], true)) {
+                    throw new \InvalidArgumentException('Invalid allowed mapsets configuration.');
+                }
+            }
+            $aValidatedMapsets[$provider] = implode(',', $mapsets);
+        }
+        foreach ($aValidatedMapsets as $provider => $sMapsets) {
+            $this->config->setAppValue(Application::APP_ID, "maps:provider:$provider:allowed-mapsets-v2", $sMapsets);
         }
         $this->config->setAppValue(Application::APP_ID, 'maps:default-provider', $defaultProvider);
         $this->config->setAppValue(Application::APP_ID, 'maps:cache-limit-bytes', (string)$cacheLimitBytes);
@@ -285,9 +327,12 @@ final class MapService {
 
     private function validateKey(string $provider, string $key): void {
         $url = $this->providers->tileUrl($provider, 'basic', 256, 0, 0, 0, $key);
-        $response = $this->clientService->newClient()->get($url, ['timeout' => 10, 'connect_timeout' => 5, 'headers' => ['Accept' => 'image/*']]);
-        $mime = strtolower(trim(explode(';', (string)$response->getHeader('Content-Type'))[0]));
-        if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300 || !str_starts_with($mime, 'image/')) {
+        $response = $this->clientService->newClient()->get($url, [
+            'timeout' => 10, 'connect_timeout' => 5, 'read_timeout' => 5, 'stream' => true,
+            'allow_redirects' => false, 'http_errors' => false, 'headers' => ['Accept' => 'image/png,image/jpeg,image/webp'],
+        ]);
+        $bSuccess = $response->getStatusCode() >= 200 && $response->getStatusCode() < 300;
+        if ($this->imageMime($this->readTileBody($response, $bSuccess)) === null) {
             throw new \RuntimeException('The provider rejected the offered API key.');
         }
     }
@@ -320,8 +365,11 @@ final class MapService {
     private function readLegacy(string $hash, string $provider): ?array {
         try {
             $folder = $this->appData->getFolder('map-tiles');
-            $meta = json_decode($folder->getFile($hash . '.json')->getContent(), true, 32, JSON_THROW_ON_ERROR);
-            $content = $folder->getFile($hash . '.bin')->getContent();
+            $oMetadata = $folder->getFile($hash . '.json');
+            $oImage = $folder->getFile($hash . '.bin');
+            if ($oMetadata->getSize() > 8192 || $oImage->getSize() > self::MAX_TILE_BYTES) return null;
+            $meta = json_decode($oMetadata->getContent(), true, 32, JSON_THROW_ON_ERROR);
+            $content = $oImage->getContent();
             $mime = $this->imageMime($content);
             if ($mime === null || !is_array($meta)) return null;
             // Legacy entries had no upstream policy. Revalidate after at most seven days.
@@ -331,10 +379,11 @@ final class MapService {
         } catch (\Throwable) { return null; }
     }
 
-    private function consumeRate(string $bucket, int $limit): void {
+    private function consumeRate(string $bucket, int $limit, ?string $sUid = null): void {
         if (!str_contains(strtolower(get_class($this->runtimeCache)), 'redis')) throw new MapRequestException('limiter_unavailable', 503, 5);
         $now = time();
         $key = 'rate:v2:' . $bucket . ':' . gmdate('YmdHi', $now);
+        if ($sUid !== null) $key .= ':' . hash('sha256', $sUid);
         try {
             $this->runtimeCache->add($key, 0, 120);
             $count = $this->runtimeCache->inc($key);

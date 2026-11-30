@@ -1,29 +1,35 @@
-[🇨🇿 **Česky**](README_CZ.md) | [🇬🇧 English](README.md)
+# HC Shared App Core pro Nextcloud
 
-# HC Shared App Core 0.18.8
+**Česky** · [English](README.md)
 
-Sdílené komponenty a služby pro aplikace Nextcloud 35. ID aplikace: `hc_shared_app_core`.
+**HC Shared App Core** je sdílená komponenta aplikací HaCeSoft pro Nextcloud 35. Vlastní pracovní plochu nemá. ID aplikace je `hc_shared_app_core`.
 
-Core slouží jako závislost ostatních aplikací, nikoli jako samostatné uživatelské prostředí. Veřejné API zahrnuje komponenty rozhraní, Markdown editor, mapové funkce, seznamy a vývojářské nástroje. Každá navazující aplikace odpovídá za svá data, oprávnění a vlastní funkce.
+## Co Core nabízí
 
-## Aplikace využívající Core
+- **Uživatelské rozhraní** — pracovní plochy, dialogy, formuláře, výběry, oznámení a okno O aplikaci.
+- **Úpravy obsahu** — společný editor a vykreslování Markdownu.
+- **Mapy a seznamy** — mapové dlaždice, sdílená mezipaměť, osobní oblíbená místa, vnořené seznamy a oprávnění ke sdílení.
+- **Vývojové služby** — nastavení, události, kompatibilita API, souběžné úpravy a referenční napojení aplikace.
 
-Následující aplikace Hacesoft již existují a využívají HC Shared App Core. **Zatím nejsou zveřejněné v Nextcloud App Store**; jejich vydání budou do katalogu postupně přibývat po dokončení příprav a testování.
+## Snímek obrazovky
 
-- **[GridSight](https://github.com/hacesoft/GridSight)** — zdrojový repozitář na GitHubu, zatím bez vydání v App Store.
-- **[Žluté lístečky](https://github.com/hacesoft/nextcloud-stickynotes)** — zdrojový repozitář na GitHubu, zatím bez vydání v App Store.
-- **Počasí** — vývojová verze existuje; zveřejnění aktuálního repozitáře se připravuje.
-- **Navigace** — vývojová verze existuje; zveřejnění aktuálního repozitáře se připravuje.
-- **Wiki** — zatím pouze lokální projekt bez veřejného repozitáře.
-- **Rodokmen** — existující projekt, veřejný odkaz zatím není potvrzený.
+![Přehled HC Shared App Core z katalogu](https://raw.githubusercontent.com/hacesoft/core/v0.18.7/assets/appstore/core-cover.png)
 
-**Ukázková aplikace pro vývojáře:** [HC Shared App Core Playground](https://github.com/hacesoft/Playground) je samostatný demonstrační/referenční projekt zveřejňovaný na GitHubu, **nikoli v Nextcloud App Store**. Přímo ve zdrojích Core je navíc minimální příklad v `build/examples/empty-app/`.
+## Jak začít
 
-- [Instalace a aktualizace](docs/cz/INSTALLATION.md)
-- [Příručka vývojáře](docs/cz/DEVELOPMENT.md)
-- [API a služby](docs/cz/SERVICES.md)
-- [Referenční aplikace](build/examples/empty-app/README.md)
-- [Historie změn](CHANGELOG.cs.md)
-- [Hlášení problémů](https://github.com/hacesoft/core/issues)
+HC Shared App Core nainstalujte z [katalogu aplikací Nextcloud](https://apps.nextcloud.com/apps/hc_shared_app_core). Požadavky, aktualizaci a ruční instalaci popisuje [návod k instalaci](docs/cz/INSTALLATION.md).
 
-**Podporovaný server:** Nextcloud 35. **Licence:** [AGPL-3.0-or-later](LICENSE).
+Core využívá [Rodokmen](https://github.com/hacesoft/familytree), [Home Wiki](https://github.com/hacesoft/Wiki), [Žluté lístečky](https://github.com/hacesoft/StickyNotes), [Počasí](https://github.com/hacesoft/Weather), [Místa a navigace](https://github.com/hacesoft/Places-and-Navigation) a [GridSight](https://github.com/hacesoft/GridSight).
+
+## Podrobná dokumentace
+
+- [Instalace a aktualizace](docs/cz/INSTALLATION.md) · [Řešení problémů](docs/cz/TROUBLESHOOTING.md)
+- [Napojení aplikací](docs/cz/DEVELOPMENT.md) · [Veřejné služby](docs/cz/SERVICES.md) · [Referenční aplikace](build/examples/empty-app/README.md)
+- [API a sdílená data](docs/cz/API.md) · [Souběžné změny](docs/cz/CONCURRENCY.md) · [Úlohy na pozadí](docs/cz/BACKGROUND_JOBS.md)
+- [Bezpečnost a oprávnění](docs/cz/SECURITY.md) · [Okno O aplikaci a viditelnost](doc/ABOUT_CZ.md)
+
+- [Vizuální editor a kompatibilita s Home Wiki](doc/EDITOR_CZ.md)
+
+## Projekt
+
+[Katalog aplikací Nextcloud](https://apps.nextcloud.com/apps/hc_shared_app_core) · [Historie změn](CHANGELOG.cs.md) · [Nahlásit chybu](https://github.com/hacesoft/core/issues) · [HaCeSoft](https://hacesoft.cz) · [Licence AGPL-3.0-or-later](LICENSE)

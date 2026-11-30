@@ -1,20 +1,21 @@
-/** Shared About labels prefer the Nextcloud account language, independently of the host app. */
-const labels = ['About application', 'Current', 'Update available', 'Newer than published', 'Update check unavailable', 'Documentation', 'Installed', 'Latest', 'Release Notes', 'Cached result', 'Stale cached result', 'Map cache', 'Checking shared counters…', 'Shared counters available', 'Counters unavailable', 'Could not check counters'] as const
-const translations: Record<string, readonly string[]> = {
- cs: ['O aplikaci','Aktuální','Dostupná aktualizace','Novější než zveřejněná','Kontrola není dostupná','Dokumentace','Nainstalováno','Nejnovější','Poznámky k vydání','Výsledek z mezipaměti','Zastaralý výsledek z mezipaměti','Mapová cache','Zjišťuji stav sdílených počítadel…','Sdílená počítadla dostupná','Počítadla nedostupná','Stav počítadel nelze ověřit'],
- de: ['Über die Anwendung','Aktuell','Aktualisierung verfügbar','Neuer als veröffentlicht','Aktualisierungsprüfung nicht verfügbar','Dokumentation','Installiert','Neueste','Versionshinweise','Zwischengespeichertes Ergebnis','Veraltetes zwischengespeichertes Ergebnis','Karten-Cache','Gemeinsame Zähler werden geprüft…','Gemeinsame Zähler verfügbar','Zähler nicht verfügbar','Zähler konnten nicht geprüft werden'],
- es: ['Acerca de la aplicación','Actualizada','Actualización disponible','Más reciente que la publicada','Comprobación no disponible','Documentación','Instalada','Más reciente','Notas de la versión','Resultado en caché','Resultado en caché obsoleto','Caché de mapas','Comprobando contadores compartidos…','Contadores compartidos disponibles','Contadores no disponibles','No se pudieron comprobar los contadores'],
- fr: ['À propos de l’application','À jour','Mise à jour disponible','Plus récente que la version publiée','Vérification indisponible','Documentation','Installée','Dernière','Notes de version','Résultat en cache','Résultat en cache périmé','Cache cartographique','Vérification des compteurs partagés…','Compteurs partagés disponibles','Compteurs indisponibles','Impossible de vérifier les compteurs'],
- it: ['Informazioni sull’applicazione','Aggiornata','Aggiornamento disponibile','Più recente della versione pubblicata','Verifica non disponibile','Documentazione','Installata','Ultima','Note di rilascio','Risultato nella cache','Risultato nella cache obsoleto','Cache delle mappe','Verifica dei contatori condivisi…','Contatori condivisi disponibili','Contatori non disponibili','Impossibile verificare i contatori'],
- nl: ['Over de toepassing','Actueel','Update beschikbaar','Nieuwer dan gepubliceerd','Updatecontrole niet beschikbaar','Documentatie','Geïnstalleerd','Nieuwste','Versie-informatie','Resultaat uit cache','Verouderd resultaat uit cache','Kaartcache','Gedeelde tellers controleren…','Gedeelde tellers beschikbaar','Tellers niet beschikbaar','Tellers konden niet worden gecontroleerd'],
- pl: ['O aplikacji','Aktualna','Dostępna aktualizacja','Nowsza niż opublikowana','Sprawdzanie niedostępne','Dokumentacja','Zainstalowana','Najnowsza','Informacje o wydaniu','Wynik z pamięci podręcznej','Nieaktualny wynik z pamięci podręcznej','Pamięć podręczna map','Sprawdzanie wspólnych liczników…','Wspólne liczniki dostępne','Liczniki niedostępne','Nie udało się sprawdzić liczników'],
- pt: ['Sobre a aplicação','Atualizada','Atualização disponível','Mais recente do que a publicada','Verificação indisponível','Documentação','Instalada','Mais recente','Notas da versão','Resultado em cache','Resultado em cache desatualizado','Cache de mapas','A verificar contadores partilhados…','Contadores partilhados disponíveis','Contadores indisponíveis','Não foi possível verificar os contadores'],
- sk: ['O aplikácii','Aktuálna','Dostupná aktualizácia','Novšia než zverejnená','Kontrola nie je dostupná','Dokumentácia','Nainštalovaná','Najnovšia','Poznámky k vydaniu','Výsledok z vyrovnávacej pamäte','Zastaraný výsledok z vyrovnávacej pamäte','Pamäť máp','Zisťujem stav spoločných počítadiel…','Spoločné počítadlá dostupné','Počítadlá nedostupné','Stav počítadiel nemožno overiť'],
- uk: ['Про застосунок','Актуальна','Доступне оновлення','Новіша за опубліковану','Перевірка недоступна','Документація','Установлена','Найновіша','Примітки до випуску','Результат із кешу','Застарілий результат із кешу','Кеш карт','Перевірка спільних лічильників…','Спільні лічильники доступні','Лічильники недоступні','Не вдалося перевірити лічильники'],
-}
-export const translateAbout = (text: string): string => {
- const oc = (window as unknown as { OC?: { getLanguage?: () => string } }).OC
- const locale = (oc?.getLanguage?.() || document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0]!
- const index = labels.indexOf(text as typeof labels[number])
- return index < 0 ? text : translations[locale]?.[index] || text
+// 0.19.0 — About labels. Prefixes: a = array, i = index, o = object, s = string.
+import cs from '../../src/l10n/cs.json'
+import de from '../../src/l10n/de.json'
+import en from '../../src/l10n/en.json'
+import es from '../../src/l10n/es.json'
+import fr from '../../src/l10n/fr.json'
+import it from '../../src/l10n/it.json'
+import nl from '../../src/l10n/nl.json'
+import pl from '../../src/l10n/pl.json'
+import pt from '../../src/l10n/pt.json'
+import sk from '../../src/l10n/sk.json'
+import uk from '../../src/l10n/uk.json'
+
+const oTranslations: Record<string, { translations: Record<string, string> }> = { cs, de, en, es, fr, it, nl, pl, pt, sk, uk }
+
+/** Prefer the Nextcloud account language, with English as the default. */
+export const translateAbout = (sText: string): string => {
+  const oNextcloud = (window as Window & { OC?: { getLanguage?: () => string } }).OC
+  const sLocale = (oNextcloud?.getLanguage?.() || document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0]!
+  return oTranslations[sLocale]?.translations[sText] ?? sText
 }

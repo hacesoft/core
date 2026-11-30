@@ -29,6 +29,11 @@ return [
             'url' => '/api/v1/release',
             'verb' => 'GET',
         ],
+        // 0.19.0 — Shared About metadata and policy.
+        ['name' => 'about#policy', 'url' => '/api/v1/about/policy', 'verb' => 'GET'],
+        ['name' => 'about#savePolicy', 'url' => '/api/v1/about/policy', 'verb' => 'PUT'],
+        ['name' => 'about#logo', 'url' => '/api/v1/about/logos/{name}', 'verb' => 'GET'],
+        ['name' => 'about#details', 'url' => '/api/v1/about/apps/{appId}', 'verb' => 'GET'],
         ['name' => 'api#mapFavorites', 'url' => '/api/v1/map-favorites', 'verb' => 'GET'],
         ['name' => 'api#addMapFavorite', 'url' => '/api/v1/map-favorites', 'verb' => 'POST'],
         ['name' => 'api#updateMapFavorite', 'url' => '/api/v1/map-favorites/{id}', 'verb' => 'PUT'],

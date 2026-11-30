@@ -10,7 +10,7 @@ const core = browser.HcSharedAppCore
 for (const method of ['watchLocation', 'followLocation']) {
   if (typeof core?.maps?.[method] !== 'function') throw new Error('Missing maps.' + method)
 }
-if (!core || core.version !== '0.18.8' || core.apiVersion !== 1 || !core.layout || !core.about || !core.updates || !core.maps || !core.maps.favorites || !core.maps.providers || !core.maps.diagnostics || !core.maps.cache || typeof core.maps.cache.openSettings !== 'function' || !core.concurrency || typeof core.concurrency.withExpectedRevision !== 'function' || typeof core.concurrency.isConflict !== 'function' || typeof core.concurrency.resolveConflict !== 'function' || typeof core.concurrency.watchRevision !== 'function') {
+if (!core || core.version !== '0.20.6' || core.apiVersion !== 1 || !core.layout || !core.about || !core.updates || !core.maps || !core.maps.favorites || !core.maps.providers || !core.maps.diagnostics || !core.maps.cache || typeof core.maps.cache.openSettings !== 'function' || !core.concurrency || typeof core.concurrency.withExpectedRevision !== 'function' || typeof core.concurrency.isConflict !== 'function' || typeof core.concurrency.resolveConflict !== 'function' || typeof core.concurrency.watchRevision !== 'function') {
   throw new Error('Built bundle does not publish the expected Core identity.')
 }
 
@@ -28,5 +28,6 @@ for (const [owner, methods] of [
  [core.maps,['mount','tileTemplate','watchLocation','followLocation']],
  [core.maps.favorites,['list','add','update','remove']],
  [core.about,['register','mount']],
+ [core.editor,['create','createRich','render']],
 ]) for(const method of methods) if(typeof owner[method] !== 'function') throw Error('Documented public method missing: '+method)
 if ('create' in core.layout) throw Error('Unexpected layout.create API')

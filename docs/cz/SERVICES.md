@@ -12,11 +12,11 @@ Typy jsou v `build/frontend/index.ts`, `lists.ts`, `editor.ts`, `background.ts` 
 
 
 ## Editor – rendering contract 0.18.4
-`editor.create()` a `editor.render()` používají stejný bezpečný Markdown renderer. Renderované plochy používají třídu `hc-core-markdown`. `editor.create()` přijímá `decoratePreview(fragment, markdown)`; při samostatném `editor.render()` spotřebitel stejný dekorátor zavolá nad vráceným bezpečným fragmentem. Viz `EDITOR_RENDERING_CZ.md`.
+`editor.create()` a `editor.render()` používají stejný bezpečný Markdown renderer. Renderované plochy používají třídu `hc-core-markdown`. `editor.create()` přijímá `decoratePreview(fragment, markdown)`; při samostatném `editor.render()` spotřebitel stejný dekorátor zavolá nad vráceným bezpečným fragmentem.
 
 
 ## Concurrency – společný klientský kontrakt 0.18.4
 
 `core.concurrency` sjednocuje klientskou část optimistic concurrency. `withExpectedRevision(payload, revision)` přidá `expectedRevision`, `isConflict(...)` rozpozná HTTP 409, `mergeText(base, local, remote)` konzervativně sloučí nekolizní textové změny a `resolveConflict(...)` otevře standardní konflikt dialog.
 
-Core tím **nenahrazuje atomickou kontrolu na serveru aplikace**. Spotřebitel musí provést compare-and-swap / podmíněný UPDATE nad vlastní revizí ve stejné transakci, ve které potvrzuje změnu. Samotné porovnání dříve načtené hodnoty bez atomického UPDATE není dostatečné. Podrobný kontrakt a povinné testy jsou v `MULTI_USER_CONCURRENCY_STANDARD_CZ.md`.
+Core tím **nenahrazuje atomickou kontrolu na serveru aplikace**. Spotřebitel musí provést compare-and-swap / podmíněný UPDATE nad vlastní revizí ve stejné transakci, ve které potvrzuje změnu. Samotné porovnání dříve načtené hodnoty bez atomického UPDATE není dostatečné. Podrobný kontrakt a povinné testy jsou v [Souběžné změny](CONCURRENCY.md).

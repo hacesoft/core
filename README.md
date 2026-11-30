@@ -1,29 +1,35 @@
-[🇨🇿 Česky](README_CZ.md) | [🇬🇧 **English**](README.md)
+# HC Shared App Core for Nextcloud
 
-# HC Shared App Core 0.18.8
+**English** · [Česky](README_CZ.md)
 
-Reusable components and services for Nextcloud 35 applications. App ID: `hc_shared_app_core`.
+**HC Shared App Core** is the shared component for HaCeSoft applications on Nextcloud 35. It has no workspace of its own. Its app ID is `hc_shared_app_core`.
 
-Core is a shared application dependency, not a standalone end-user workspace. The public API contains reusable UI elements, a Markdown editor, maps, lists and developer utilities. Individual consumer applications are responsible for data, authorization and their specific behavior.
+## Features
 
-## Applications built on Core
+- **Application interface** — workspaces, dialogs, forms, pickers, notifications and an About panel.
+- **Content editing** — a shared Markdown editor and renderer.
+- **Maps and lists** — map tiles, a shared cache, personal favorites, nested lists and access controls for sharing.
+- **Developer services** — settings, events, API compatibility, concurrency helpers and a reference integration.
 
-The following Hacesoft applications already exist and use HC Shared App Core. They are **not yet published in the Nextcloud App Store**; public releases will be added gradually after preparation and testing.
+## Screenshot
 
-- **[GridSight](https://github.com/hacesoft/GridSight)** — source repository on GitHub; not yet in the App Store.
-- **[Sticky Notes (Žluté lístečky)](https://github.com/hacesoft/nextcloud-stickynotes)** — source repository on GitHub; not yet in the App Store.
-- **Weather (Počasí)** — development version exists; public repository updates are being prepared.
-- **Places and Navigation (Navigace)** — development version exists; public repository updates are being prepared.
-- **Wiki** — currently developed locally, without a public repository.
-- **Family Tree (Rodokmen)** — existing project; no public repository link confirmed yet.
+![HC Shared App Core catalog overview](https://raw.githubusercontent.com/hacesoft/core/v0.18.7/assets/appstore/core-cover.png)
 
-**Developer example:** [HC Shared App Core Playground](https://github.com/hacesoft/Playground) is a separate demonstration/reference project, intended for GitHub, **not for publication in the Nextcloud App Store**. The source package also includes a minimal example under `build/examples/empty-app/`.
+## Getting started
 
-- [Installation and updates](docs/en/INSTALLATION.md)
-- [Developer guide](docs/en/DEVELOPMENT.md)
-- [API and services](docs/en/SERVICES.md)
-- [Reference application](build/examples/empty-app/README.md)
-- [Changelog](CHANGELOG.md)
-- [Report an issue](https://github.com/hacesoft/core/issues)
+Install HC Shared App Core from the [Nextcloud App Store](https://apps.nextcloud.com/apps/hc_shared_app_core). For requirements, updates and manual installation, see [Installation](docs/en/INSTALLATION.md).
 
-**Supported server:** Nextcloud 35. **License:** [AGPL-3.0-or-later](LICENSE).
+Core is used by [FamilyTree](https://github.com/hacesoft/familytree), [Home Wiki](https://github.com/hacesoft/Wiki), [Sticky Notes](https://github.com/hacesoft/StickyNotes), [Weather](https://github.com/hacesoft/Weather), [Places & Navigation](https://github.com/hacesoft/Places-and-Navigation) and [GridSight](https://github.com/hacesoft/GridSight).
+
+## Documentation
+
+- [Installation and updates](docs/en/INSTALLATION.md) · [Troubleshooting](docs/en/TROUBLESHOOTING.md)
+- [Application integration](docs/en/DEVELOPMENT.md) · [Public services](docs/en/SERVICES.md) · [Reference app](build/examples/empty-app/README.md)
+- [API and shared data](docs/en/API.md) · [Concurrent changes](docs/en/CONCURRENCY.md) · [Background jobs](docs/en/BACKGROUND_JOBS.md)
+- [Security and permissions](docs/en/SECURITY.md) · [About and visibility](doc/ABOUT.md)
+
+- [Rich editor integration](doc/EDITOR.md)
+
+## Project
+
+[Nextcloud App Store](https://apps.nextcloud.com/apps/hc_shared_app_core) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/hacesoft/core/issues) · [HaCeSoft](https://hacesoft.cz) · [AGPL-3.0-or-later](LICENSE)

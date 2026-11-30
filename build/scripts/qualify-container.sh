@@ -13,9 +13,9 @@ case "$STAGE" in /tmp/hc-core-qualification.*) ;; *) exit 1;; esac
 trap 'docker exec "$CONTAINER" rm -rf -- "$STAGE" >/dev/null 2>&1 || true' EXIT HUP INT TERM
 docker cp "$ROOT/src" "$CONTAINER:$STAGE/src" >/dev/null
 docker cp "$ROOT/build/tests/php/cache.php" "$CONTAINER:$STAGE/cache.php" >/dev/null
-docker cp "$ROOT/build/tests/php/releases.php" "$CONTAINER:$STAGE/releases.php" >/dev/null
+docker cp "$ROOT/build/tests/php/about.php" "$CONTAINER:$STAGE/about.php" >/dev/null
 docker exec "$CONTAINER" chmod -R a+rX "$STAGE"
 docker exec "$CONTAINER" php -r '$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($argv[1],FilesystemIterator::SKIP_DOTS));foreach($it as $f){if($f->getExtension()!=="php")continue;passthru(escapeshellarg(PHP_BINARY)." -l ".escapeshellarg($f->getPathname()),$status);if($status!==0)exit($status);}' "$STAGE/src"
 docker exec -u www-data -e "HC_CORE_TEST_SOURCE=$STAGE/src" "$CONTAINER" php "$STAGE/cache.php"
-docker exec -u www-data -e "HC_CORE_TEST_SOURCE=$STAGE/src" "$CONTAINER" php "$STAGE/releases.php"
+docker exec -u www-data -e "HC_CORE_TEST_SOURCE=$STAGE/src" "$CONTAINER" php "$STAGE/about.php"
 echo 'Isolated PHP checks PASS. HTTP, Redis, provider and UI qualification are still required.'
