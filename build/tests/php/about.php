@@ -39,8 +39,6 @@ namespace {
     use OCA\HcSharedAppCore\AppInfo\Application;
     use OCA\HcSharedAppCore\Controller\AboutController;
     use OCA\HcSharedAppCore\Service\AboutPolicy;
-    use OCP\AppFramework\Http\Attribute\NoAdminRequired;
-    use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 
     $sSource = getenv('HC_CORE_TEST_SOURCE') ?: __DIR__ . '/../../../src';
     require $sSource . '/lib/AppInfo/Application.php';
@@ -102,11 +100,8 @@ namespace {
     $oRequest = new class implements OCP\IRequest {};
     $oPolicy = new AboutPolicy($oConfig, $oSession, $oGroups);
     $oAbout = new AboutController($oRequest, $oPolicy, $oApps, $oConfig, $oL10n, $oUrls, $oSession);
-    $oWriteMethod = new ReflectionMethod($oAbout, 'savePolicy');
-    verify($oWriteMethod->getAttributes(NoAdminRequired::class) === [], 'Nextcloud admin middleware must be enabled');
-    verify($oWriteMethod->getAttributes(NoCSRFRequired::class) === [], 'Nextcloud CSRF middleware must be enabled');
     verify($oAbout->policy()->aData === ['canViewAbout' => true, 'canViewTechnical' => false, 'canManage' => false], 'User defaults');
-    verify($oAbout->savePolicy('admin', 'all')->iStatus === 403, 'User cannot write global configuration');
+    verify($oAbout->appPolicy('hc_other')->iStatus === 404, 'Unavailable application policy');
     $oDetail = $oAbout->details('hc_stickynotes');
     verify($oDetail->aData['app']['version'] === '2.0.15' && $oDetail->aData['core']['version'] === '0.19.0', 'Installed versions');
     verify($oDetail->aData['app']['name'] === 'Lokalizovaný název', 'Localized metadata');
@@ -118,23 +113,21 @@ namespace {
     verify($oDetail->aData['publisher']['iconUrl'] === '/index.php/apps/hc_shared_app_core/api/v1/about/logos/publisher', 'Packaged publisher logo');
     verify($oDetail->aHeaders['Cache-Control'] === 'no-store', 'Do not cache role-sensitive metadata');
     verify($oAbout->details('hc_other')->iStatus === 404, 'Disabled application');
-    $oSession->sUid = 'admin';
-    verify($oAbout->savePolicy('everyone', 'admin')->iStatus === 400, 'Reject invalid settings');
-    verify($oAbout->savePolicy('admin', 'all')->iStatus === 200, 'Administrator can write');
-    verify($oAbout->details('hc_homewiki')->iStatus === 200, 'Administrator always has access');
-    $oSession->sUid = 'user';
-    verify($oAbout->logo('publisher')->iStatus === 200, 'Publisher logo is visible on the locked card');
-    verify($oAbout->logo('core')->iStatus === 404, 'Core logo respects About policy');
+    $oConfig->setAppValue(Application::APP_ID, 'about_visibility', '{"about":"admin","technical":"all"}');
+    verify($oAbout->details('hc_stickynotes')->iStatus === 200, 'Legacy global About restriction is obsolete');
+    $oConfig->setAppValue('hc_stickynotes', AboutPolicy::APP_VISIBILITY_KEY, 'admin');
+    verify($oAbout->appPolicy('hc_stickynotes')->aData['canViewAbout'] === false, 'Application policy is restricted');
+    verify($oAbout->appPolicy('hc_homewiki')->aData['canViewAbout'] === true, 'Other application policy is open');
+    verify($oAbout->details('hc_homewiki')->iStatus === 200, 'Other application About is open');
+    verify($oAbout->appPolicy('hc_stickynotes')->aData['canViewTechnical'] === true, 'Independent technical policy preserved');
     $oLocked = $oAbout->details('hc_stickynotes');
+    verify($oLocked->iStatus === 403, 'Restricted application metadata is denied');
     verify(array_keys($oLocked->aData) === ['policy', 'publisher', 'testing'], 'Locked response contains only policy and shared credits');
     verify(!isset($oLocked->aData['publisher']['website']), 'Locked response excludes website');
-    $oReloadedPolicy = new AboutPolicy($oConfig, $oSession, $oGroups);
-    verify($oReloadedPolicy->permissions() === ['canViewAbout' => false, 'canViewTechnical' => true, 'canManage' => false], 'Persisted independent options');
-    verify($oAbout->details('hc_stickynotes')->iStatus === 403 && $oAbout->details('hc_homewiki')->iStatus === 403, 'Global enforcement on app details');
     $oSession->sUid = 'admin';
-    $oPolicy->reset();
-    verify($oPolicy->load() === AboutPolicy::DEFAULTS, 'Restore defaults');
+    verify($oAbout->appPolicy('hc_stickynotes')->aData['visibility']['about'] === 'admin', 'Administrator reads the configured app visibility');
+    verify($oAbout->details('hc_stickynotes')->iStatus === 200, 'Administrator always has access');
     $oSession->sUid = null;
-    verify($oAbout->details('hc_stickynotes')->iStatus === 403, 'Anonymous user cannot access metadata');
-    echo "PASS: About server policy, v1 metadata and defaults\n";
+    verify($oAbout->details('hc_stickynotes')->iStatus === 404, 'Anonymous user cannot access metadata');
+    echo "PASS: app-specific About policy and locked metadata\n";
 }

@@ -38,31 +38,24 @@ final class AboutController extends Controller {
         return $this->respond($this->oPolicy->permissions());
     }
 
-    // Nextcloud enforces admin access and CSRF on this route.
-    public function savePolicy(string $about = '', string $technical = ''): JSONResponse {
-        try {
-            $this->oPolicy->save($about, $technical);
-        } catch (\InvalidArgumentException $oError) {
-            return $this->respond(['error' => $oError->getMessage()], 400);
-        } catch (\RuntimeException $oError) {
-            if ($oError->getCode() !== 403) {
-                throw $oError;
-            }
-            return $this->respond(['error' => $oError->getMessage()], 403);
+    #[NoAdminRequired]
+    #[NoCSRFRequired]
+    public function appPolicy(string $appId): JSONResponse {
+        if (!$this->isAvailable($appId)) {
+            return $this->respond(['error' => 'Application unavailable.'], 404);
         }
-        return $this->policy();
+        return $this->respond($this->oPolicy->permissions($appId));
     }
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function details(string $appId): JSONResponse {
-        $aPolicy = $this->oPolicy->permissions();
+        if (!$this->isAvailable($appId)) {
+            return $this->respond(['error' => 'Application unavailable.'], 404);
+        }
+        $aPolicy = $this->oPolicy->permissions($appId);
         if (!$aPolicy['canViewAbout']) {
             return $this->respond(['policy' => $aPolicy, ...$this->credits()], 403);
-        }
-        if (!preg_match('/^hc_[a-z0-9_]{1,61}$/D', $appId)
-            || !$this->oApps->isEnabledForUser($appId, $this->oSession->getUser())) {
-            return $this->respond(['error' => 'Application unavailable.'], 404);
         }
         $aInfo = $this->oApps->getAppInfo($appId, false, $this->oL10n->getLanguageCode());
         if ($aInfo === null) {
@@ -112,7 +105,7 @@ final class AboutController extends Controller {
     #[NoCSRFRequired]
     public function logo(string $name): DataDisplayResponse {
         $aLogos = ['core' => ['app.svg', 'image/svg+xml'], 'publisher' => ['hacesoft.gif', 'image/gif']];
-        if (!isset($aLogos[$name]) || ($name === 'core' && !$this->oPolicy->permissions()['canViewAbout'])) {
+        if (!isset($aLogos[$name])) {
             return new DataDisplayResponse('', 404, ['Cache-Control' => 'no-store']);
         }
         [$sFile, $sMimeType] = $aLogos[$name];
@@ -126,6 +119,12 @@ final class AboutController extends Controller {
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function isAvailable(string $sAppId): bool {
+        $oUser = $this->oSession->getUser();
+        return $oUser !== null && preg_match('/^hc_[a-z0-9_]{1,61}$/D', $sAppId) === 1
+            && $this->oApps->isEnabledForUser($sAppId, $oUser);
     }
 
     private function brandIcon(string $sName): ?string {

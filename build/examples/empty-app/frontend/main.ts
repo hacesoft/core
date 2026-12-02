@@ -9,6 +9,43 @@ const fShowError = (oRoot: HTMLElement, sMessage: string): void => {
   oPanel.append(oTitle, oText, oLink); oRoot.replaceChildren(oPanel)
 }
 
+/** Ovládání v nastavení této aplikace. Core po uložení znovu načte její pravidlo. */
+const fAddAboutVisibility = (oRoot: HTMLElement, oContent: HTMLElement, oCore: NonNullable<Window['HcSharedAppCore']>): void => {
+  const sUrl = oRoot.dataset.aboutVisibilityUrl
+  if (!sUrl) return
+  const oNextcloud = (window as Window & { OC?: { requestToken?: string } }).OC
+  void oCore.about.getPolicy().then(oPolicy => {
+    if (!oRoot.isConnected || !oPolicy.canManage || !oPolicy.visibility) return
+    const oLabel = document.createElement('label')
+    const oToggle = document.createElement('input')
+    oToggle.type = 'checkbox'
+    oToggle.checked = oPolicy.visibility.about === 'admin'
+    oLabel.append(oToggle, ' Omezit About této aplikace na správce')
+    oContent.append(oLabel)
+    oToggle.addEventListener('change', async () => {
+      const bRestricted = oToggle.checked
+      oToggle.disabled = true
+      try {
+        const oResponse = await fetch(sUrl, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', requesttoken: oNextcloud?.requestToken ?? '' },
+          body: JSON.stringify({ visibility: bRestricted ? 'admin' : 'all' }),
+        })
+        if (!oResponse.ok) throw new Error('Zápis nastavení selhal')
+      } catch {
+        oToggle.checked = !bRestricted
+        oCore.notifications.error('Viditelnost About se nepodařilo uložit.')
+        oToggle.disabled = false
+        return
+      }
+      oToggle.disabled = false
+      void oCore.about.refreshPolicy('hc_example_app').catch(() =>
+        oCore.notifications.error('Uloženo. Viditelnost se projeví po obnovení stránky.'))
+    })
+  }).catch(() => undefined)
+}
+
 const fStart = (): void => {
   const oRoot = document.getElementById('hc_example_app')
   if (!oRoot) return
@@ -64,6 +101,7 @@ const fStart = (): void => {
   const oText = document.createElement('p')
   oText.textContent = `Aplikace je spuštěna. Core ${oCore.version}, API ${oCore.apiVersion}.`
   oContent.append(oText)
+  fAddAboutVisibility(oRoot, oContent, oCore)
   oLayout.elements.content.append(oContent)
   const onPageHide = (event: PageTransitionEvent): void => {
     if (event.persisted) return

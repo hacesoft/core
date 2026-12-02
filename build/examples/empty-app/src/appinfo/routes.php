@@ -6,4 +6,8 @@ return ['routes' => [[
     'name' => 'page#index',
     'url' => '/',
     'verb' => 'GET',
+], [
+    'name' => 'page#saveAboutVisibility',
+    'url' => '/settings/about-visibility',
+    'verb' => 'PUT',
 ]]];

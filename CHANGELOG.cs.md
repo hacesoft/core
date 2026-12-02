@@ -1,5 +1,17 @@
 # Historie změn
 
+## 0.20.9
+
+- Ovládání viditelnosti zmizelo z karty O aplikaci. Každá aplikace může nastavit a obnovit své vlastní pravidlo.
+
+## 0.20.8
+
+- Z karty O aplikaci odstraněna volba viditelnosti konfiguračních informací. Uložení a obnovení výchozí hodnoty mění jen viditelnost karty.
+
+## 0.20.7
+
+- Jméno vydavatele odkazuje na repozitáře HaCeSOFT a logo na hacesoft.cz v plné i omezené kartě. Přejmenován popisek viditelnosti konfiguračních informací.
+
 ## 0.20.6
 
 - Loga v kartě O aplikaci mají vlastní třetí sloupec tabulky.

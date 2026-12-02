@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// 0.19.0 — Shared About and global visibility.
+// 0.19.0 — Shared About and application-owned visibility.
 // Prefixes: a = array, b = boolean, fn = function, i = number, o = object, s = string.
 import { translateAbout as tr } from './about-i18n'
 import { maps } from './maps'
@@ -71,51 +71,52 @@ export interface AboutController {
 const sCoreId = 'hc_shared_app_core'
 const sCoreName = 'HC Shared App Core'
 const sPolicyEvent = 'hc-shared-app-core-about-policy'
-const oDefaults: VisibilitySettings = { about: 'all', technical: 'admin' }
+const sPublisherRepositories = 'https://github.com/hacesoft?tab=repositories'
+const sPublisherHomepage = 'https://hacesoft.cz/'
 let oRegisteredApplication: Readonly<ApplicationRegistration> | null = null
-let oPolicyRequest: Promise<AboutPolicy> | undefined
+const oPolicyRequests = new Map<string, Promise<AboutPolicy>>()
 
 const nextcloud = () => (window as Window & {
-  OC?: { generateUrl?: (sPath: string) => string; requestToken?: string }
+  OC?: { generateUrl?: (sPath: string) => string }
 }).OC
 
-/** Request policy or installed metadata from this Nextcloud instance. */
-const request = (sResource: string, oVisibility?: VisibilitySettings): Promise<Response> => {
+const request = (sResource: string): Promise<Response> => {
   const sPath = '/apps/hc_shared_app_core/api/v1/about/' + sResource
-  const oNextcloud = nextcloud()
-  const oHeaders: Record<string, string> = { Accept: 'application/json' }
-  if (oVisibility) {
-    oHeaders['Content-Type'] = 'application/json'
-    oHeaders.requesttoken = oNextcloud?.requestToken ?? ''
-  }
-  return fetch(oNextcloud?.generateUrl?.(sPath) ?? sPath, {
-    method: oVisibility ? 'PUT' : 'GET',
+  return fetch(nextcloud()?.generateUrl?.(sPath) ?? sPath, {
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: oHeaders,
-    body: oVisibility ? JSON.stringify(oVisibility) : undefined,
+    headers: { Accept: 'application/json' },
   })
 }
 
-/** Read fresh policy. Coalesce reads made together by menu and toolbar bindings. */
-const getPolicy = (): Promise<AboutPolicy> => {
-  oPolicyRequest ??= request('policy').then(async oResponse => {
-    if (!oResponse.ok) throw new Error(tr('Could not load About'))
-    return oResponse.json() as Promise<AboutPolicy>
-  }).finally(() => { oPolicyRequest = undefined })
-  return oPolicyRequest
+const readPolicy = async (sAppId: string): Promise<AboutPolicy> => {
+  const oResponse = await request(sAppId ? 'apps/' + encodeURIComponent(sAppId) + '/policy' : 'policy')
+  if (!oResponse.ok) throw new Error(tr('Could not load About'))
+  return oResponse.json() as Promise<AboutPolicy>
 }
 
-const savePolicy = async (oVisibility: VisibilitySettings): Promise<AboutPolicy> => {
-  const oResponse = await request('policy', oVisibility)
-  if (!oResponse.ok) throw new Error(tr('Could not save settings'))
-  const oPolicy = await oResponse.json() as AboutPolicy
-  document.dispatchEvent(new CustomEvent(sPolicyEvent, { detail: oPolicy }))
+/** Coalesce reads for the same application without sharing policy between apps. */
+const getPolicy = (sAppId = oRegisteredApplication?.id ?? ''): Promise<AboutPolicy> => {
+  const oExisting = oPolicyRequests.get(sAppId)
+  if (oExisting) return oExisting
+  const oRequest = readPolicy(sAppId).finally(() => {
+    if (oPolicyRequests.get(sAppId) === oRequest) oPolicyRequests.delete(sAppId)
+  })
+  oPolicyRequests.set(sAppId, oRequest)
+  return oRequest
+}
+
+/** Call after the application's own settings endpoint has saved its policy. */
+const refreshPolicy = async (sAppId = oRegisteredApplication?.id ?? ''): Promise<AboutPolicy> => {
+  oPolicyRequests.delete(sAppId)
+  const oPolicy = await getPolicy(sAppId)
+  document.dispatchEvent(new CustomEvent(sPolicyEvent, { detail: { sAppId, oPolicy } }))
   return oPolicy
 }
 
 /** Keep a host menu item or technical panel in sync with server visibility. */
-const bindVisibility = (oElement: HTMLElement, sSection: 'about' | 'technical' = 'about'): (() => void) => {
+const bindVisibility = (oElement: HTMLElement, sSection: 'about' | 'technical' = 'about',
+  sAppId = oRegisteredApplication?.id ?? ''): (() => void) => {
   let iRequest = 0
   const fnApply = (oPolicy: AboutPolicy): void => {
     oElement.hidden = !(sSection === 'about' ? oPolicy.canViewAbout : oPolicy.canViewTechnical)
@@ -123,15 +124,17 @@ const bindVisibility = (oElement: HTMLElement, sSection: 'about' | 'technical' =
   const fnRefresh = async (): Promise<void> => {
     const iCurrent = ++iRequest
     try {
-      const oPolicy = await getPolicy()
+      const oPolicy = await getPolicy(sAppId)
       if (iCurrent === iRequest) fnApply(oPolicy)
     } catch {
       if (iCurrent === iRequest) oElement.hidden = true
     }
   }
   const fnSaved = (oEvent: Event): void => {
+    const oDetail = (oEvent as CustomEvent<{ sAppId: string; oPolicy: AboutPolicy }>).detail
+    if (oDetail.sAppId !== sAppId) return
     ++iRequest
-    fnApply((oEvent as CustomEvent<AboutPolicy>).detail)
+    fnApply(oDetail.oPolicy)
   }
   const fnVisible = (): void => {
     if (document.visibilityState === 'visible') void fnRefresh()
@@ -216,7 +219,7 @@ const createInfoTable = (): HTMLTableElement => {
 }
 
 const appendRow = (oTable: HTMLTableElement, sLabel: string, xValue: string | HTMLElement,
-  sIcon?: string | null, sBundledImage?: string): HTMLElement => {
+  sIcon?: string | null, sBundledImage?: string, oLogoLink?: HTMLAnchorElement): HTMLElement => {
   const oRow = oTable.insertRow()
   const oLabel = document.createElement('th')
   const oValue = document.createElement('div')
@@ -228,81 +231,36 @@ const appendRow = (oTable: HTMLTableElement, sLabel: string, xValue: string | HT
   oRow.insertCell().append(oValue)
   const oLogo = oRow.insertCell()
   oLogo.className = 'hc-shared-app-core-about__logo'
-  appendIcon(oLogo, sIcon, sBundledImage)
+  appendIcon(oLogoLink ?? oLogo, sIcon, sBundledImage)
+  if (oLogoLink?.hasChildNodes()) oLogo.append(oLogoLink)
   return oValue
+}
+
+const createExternalLink = (sUrl: string): HTMLAnchorElement => {
+  const oLink = document.createElement('a')
+  oLink.href = sUrl
+  oLink.target = '_blank'
+  oLink.rel = 'noopener noreferrer'
+  return oLink
 }
 
 const appendLink = (oTable: HTMLTableElement, sLabel: string, sText: string, sUrl?: string | null): void => {
   const oUrl = safeUrl(sUrl, 'link')
   if (!oUrl) return
-  const oLink = document.createElement('a')
-  oLink.href = oUrl.href
-  oLink.target = '_blank'
-  oLink.rel = 'noopener noreferrer'
+  const oLink = createExternalLink(oUrl.href)
   oLink.textContent = sText
   appendRow(oTable, sLabel, oLink)
 }
 
-/** Render controls only after the server confirms administrator permissions. */
-const renderPolicyForm = (oVisibility: VisibilitySettings): HTMLFormElement => {
-  const oForm = document.createElement('form')
-  const oFields = document.createElement('fieldset')
-  const oTitle = document.createElement('legend')
-  const oSave = document.createElement('button')
-  const oReset = document.createElement('button')
-  const oStatus = document.createElement('p')
-  oTitle.textContent = tr('Administrator settings')
-  oFields.append(oTitle)
-  const fnSelect = (sLabel: string, sSelected: Visibility): HTMLSelectElement => {
-    const oLabel = document.createElement('label')
-    const oText = document.createElement('span')
-    const oSelect = document.createElement('select')
-    oText.textContent = tr(sLabel)
-    oSelect.add(new Option(tr('All users'), 'all'))
-    oSelect.add(new Option(tr('Administrators only'), 'admin'))
-    oSelect.value = sSelected
-    oLabel.append(oText, oSelect)
-    oFields.append(oLabel)
-    return oSelect
-  }
-  const oAbout = fnSelect('About visibility', oVisibility.about)
-  const oTechnical = fnSelect('Technical information visibility', oVisibility.technical)
-  const oActions = document.createElement('div')
-  oActions.className = 'hc-shared-app-core-about__actions'
-  oSave.type = 'submit'
-  oSave.textContent = tr('Save')
-  oReset.type = 'button'
-  oReset.textContent = tr('Restore defaults')
-  oStatus.setAttribute('role', 'status')
-  oActions.append(oSave, oReset)
-  oFields.append(oActions)
-  oForm.append(oFields, oStatus)
-  const fnSubmit = async (oValues: VisibilitySettings): Promise<void> => {
-    if (oFields.disabled) return
-    oFields.disabled = true
-    oStatus.textContent = ''
-    try {
-      const oPolicy = await savePolicy(oValues)
-      if (!oPolicy.visibility) throw new Error(tr('Could not save settings'))
-      oAbout.value = oPolicy.visibility.about
-      oTechnical.value = oPolicy.visibility.technical
-      oStatus.textContent = tr('Settings saved')
-    } catch {
-      oStatus.textContent = tr('Could not save settings')
-    } finally {
-      oFields.disabled = false
-    }
-  }
-  oForm.addEventListener('submit', oEvent => {
-    oEvent.preventDefault()
-    void fnSubmit({ about: oAbout.value as Visibility, technical: oTechnical.value as Visibility })
-  })
-  oReset.addEventListener('click', () => void fnSubmit(oDefaults))
-  return oForm
-}
-
 const appendCredits = (oTable: HTMLTableElement, oCredits: AboutCredits, oTestingOverride?: ComponentInfo['testing']): void => {
-  appendRow(oTable, tr('Publisher'), oCredits.publisher.name, oCredits.publisher.iconUrl, sPublisherLogo)
+  const oPublisher = createExternalLink(sPublisherRepositories)
+  oPublisher.className = 'hc-shared-app-core-about__publisher-link'
+  oPublisher.textContent = oCredits.publisher.name
+  oPublisher.setAttribute('aria-label', oCredits.publisher.name + ' · GitHub')
+  const oHomepage = createExternalLink(sPublisherHomepage)
+  oHomepage.className = 'hc-shared-app-core-about__publisher-link'
+  oHomepage.setAttribute('aria-label', oCredits.publisher.name + ' · ' + tr('Official website'))
+  appendRow(oTable, tr('Publisher'), oPublisher, oCredits.publisher.iconUrl, sPublisherLogo, oHomepage)
   const oTesting = oTestingOverride ?? oCredits.testing
   const oCredit = appendRow(oTable, tr('Testing'), oTesting.name, oTesting.iconUrl)
   if (!oTestingOverride) {
@@ -351,9 +309,6 @@ const renderAbout = (oElement: HTMLElement, oDetails: AboutDetails, oApp: Compon
   appendLink(oTable, tr('Source code'), 'GitHub', oDetails.app.repository ?? oApp.repository)
   oElement.replaceChildren(oIdentity, oTable)
   prependHeading(oElement, oOptions)
-  if (oDetails.policy.canManage && oDetails.policy.visibility) {
-    oElement.append(renderPolicyForm(oDetails.policy.visibility))
-  }
 }
 
 const mountAbout = (oElement: HTMLElement, oOptions: AboutOptions = {}): AboutController => {
@@ -405,12 +360,17 @@ const mountAbout = (oElement: HTMLElement, oOptions: AboutOptions = {}): AboutCo
       return inactiveSummary(oApp)
     }
   }
+  const fnPolicyChanged = (oEvent: Event): void => {
+    if ((oEvent as CustomEvent<{ sAppId: string }>).detail.sAppId === oApp.id) void fnRefresh()
+  }
+  document.addEventListener(sPolicyEvent, fnPolicyChanged)
   void fnRefresh()
   return Object.freeze({
     element: oElement,
     refresh: fnRefresh,
     destroy(): void {
       bDestroyed = true
+      document.removeEventListener(sPolicyEvent, fnPolicyChanged)
       oElement.replaceChildren()
       oElement.hidden = bInitiallyHidden
       oElement.classList.remove('hc-shared-app-core-about')
@@ -423,6 +383,7 @@ export const about = Object.freeze({
   register: registerApplication,
   getRegistration: () => oRegisteredApplication,
   getPolicy,
+  refreshPolicy,
   bindVisibility,
   mount: mountAbout,
 })

@@ -37,7 +37,7 @@ it('uses installed metadata, links and logos with no external update requests fo
   expect(rows.every(row => row.children.length === 3)).toBe(true)
   expect(rows.filter(row => row.children[2]?.querySelector('img')).map(row => row.firstElementChild?.textContent))
     .toEqual(['HC Shared App Core', 'Publisher'])
-  expect(Array.from(host.querySelectorAll('a'), link => link.href)).toEqual(['https://publisher.example/', app.repository])
+  expect(Array.from(host.querySelectorAll('a'), link => link.href)).toEqual(['https://github.com/hacesoft?tab=repositories', 'https://hacesoft.cz/', 'https://publisher.example/', app.repository])
   expect(await updates.check(app)).toMatchObject({ state: 'unavailable', updateAvailable: false })
   expect(await updates.check()).toMatchObject({ core: { updateAvailable: false } })
   expect(fetch).toHaveBeenCalledTimes(1)
@@ -59,41 +59,47 @@ it('renders a locked card with shared credits and keeps a bound entry hidden', a
   expect(Array.from(host.querySelectorAll('th[scope=row]'), el => el.textContent)).toEqual(['Publisher', 'Testing'])
   expect(host.textContent).toContain('HaCeSOFT')
   expect(host.textContent).toContain('Kytka')
-  expect(host.querySelector('header, form, a')).toBeNull()
+  expect(host.querySelector('header, form')).toBeNull()
+  const links = Array.from(host.querySelectorAll<HTMLAnchorElement>('.hc-shared-app-core-about__publisher-link'))
+  expect(links.map(link => link.href)).toEqual(['https://github.com/hacesoft?tab=repositories', 'https://hacesoft.cz/'])
+  expect(links.every(link => link.target === '_blank' && link.rel === 'noopener noreferrer')).toBe(true)
+  expect(links[1]?.querySelector('img')).not.toBeNull()
   expect(host.textContent).not.toContain('1.0.0')
   view.destroy()
   dispose()
 })
 
-it('saves both global values with Nextcloud CSRF and restores the documented defaults', async () => {
-  const fetch = vi.fn().mockImplementation((path: string, init: RequestInit) => {
-    if (init.method === 'PUT') return response({ ...admin, visibility: JSON.parse(String(init.body)) })
-    return response(path.endsWith('/policy') ? admin : details(admin))
+it('uses independent app policies and keeps administration outside About', async () => {
+  let bRestricted = false
+  const sOtherId = 'hc_homewiki'
+  const fetch = vi.fn().mockImplementation((path: string) => {
+    if (path.endsWith('/' + sOtherId + '/policy')) return response(normal)
+    if (path.endsWith('/' + app.id + '/policy')) return response({ ...normal, canViewAbout: !bRestricted })
+    if (bRestricted) return response({ ...details(), policy: { ...normal, canViewAbout: false } }, 403)
+    return response(details(admin))
   })
   vi.stubGlobal('fetch', fetch)
   const host = document.createElement('div')
+  const ownButton = document.createElement('button')
   const otherAppButton = document.createElement('button')
-  const dispose = about.bindVisibility(otherAppButton)
+  const dispose = about.bindVisibility(ownButton, 'about', app.id)
+  const disposeOther = about.bindVisibility(otherAppButton, 'about', sOtherId)
   const view = about.mount(host, { app })
-  await vi.waitFor(() => expect(host.querySelector('fieldset')).not.toBeNull())
-  const form = host.querySelector('form')!
-  const [visibility, technical] = Array.from(form.querySelectorAll('select'))
-  visibility!.value = 'admin'
-  technical!.value = 'all'
-  form.dispatchEvent(new Event('submit', { cancelable: true }))
-  await vi.waitFor(() => expect(form.textContent).toContain('Settings saved'))
+  await vi.waitFor(() => {
+    expect(host.querySelector('table')).not.toBeNull()
+    expect(ownButton.hidden).toBe(false)
+    expect(otherAppButton.hidden).toBe(false)
+  })
+  expect(host.querySelector('form, select, button')).toBeNull()
+  bRestricted = true
+  await about.refreshPolicy(app.id)
+  await vi.waitFor(() => expect(host.textContent).toContain('This card is locked by an administrator.'))
+  expect(ownButton.hidden).toBe(true)
   expect(otherAppButton.hidden).toBe(false)
-  const writes = () => fetch.mock.calls.filter(([, init]) => init.method === 'PUT')
-  expect(writes()[0]).toEqual([
-    '/nc/index.php/apps/hc_shared_app_core/api/v1/about/policy',
-    expect.objectContaining({ headers: expect.objectContaining({ requesttoken: 'nextcloud-token' }), body: '{"about":"admin","technical":"all"}' }),
-  ])
-  form.querySelector<HTMLButtonElement>('[type="button"]')!.click()
-  await vi.waitFor(() => expect(visibility?.value).toBe('all'))
-  expect(technical?.value).toBe('admin')
-  expect(writes()[1]?.[1].body).toBe('{"about":"all","technical":"admin"}')
+  expect(fetch.mock.calls.some(([, init]) => init.method === 'PUT')).toBe(false)
   view.destroy()
   dispose()
+  disposeOther()
 })
 
 it('omits unsafe links and permits a per-app testing credit', async () => {
@@ -105,7 +111,7 @@ it('omits unsafe links and permits a per-app testing credit', async () => {
   const view = about.mount(host, { app: { ...app, testing: { name: 'QA', iconUrl: 'https://elsewhere.example/logo.png' } } })
   await vi.waitFor(() => expect(host.textContent).toContain('QA'))
   expect(host.textContent).not.toContain('Kytka')
-  expect(host.querySelector('a')).toBeNull()
+  expect(host.querySelector('a:not(.hc-shared-app-core-about__publisher-link)')).toBeNull()
   expect(host.querySelectorAll('img')).toHaveLength(3)
   view.destroy()
 })

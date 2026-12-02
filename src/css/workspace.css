@@ -111,7 +111,7 @@
     min-width: 0;
     font-weight: 600;
 }
-.hc-shared-app-core-about .hc-shared-app-core-about__logo > img {
+.hc-shared-app-core-about .hc-shared-app-core-about__logo img {
     display: block;
     inline-size: auto;
     max-inline-size: 100%;
@@ -120,6 +120,16 @@
     object-position: left center;
 }
 .hc-shared-app-core-about__metadata a { text-decoration: underline; }
+.hc-shared-app-core-about .hc-shared-app-core-about__publisher-link {
+    color: inherit;
+    text-decoration: none;
+}
+.hc-shared-app-core-about__logo > .hc-shared-app-core-about__publisher-link {
+    display: inline-block;
+    max-inline-size: 100%;
+    vertical-align: middle;
+}
+.hc-shared-app-core-about__logo > .hc-shared-app-core-about__publisher-link:empty { display: none; }
 .hc-shared-app-core-about details:not([open]) > :not(summary) { display: none !important; }
 .hc-shared-app-core-about details p { margin: 4px 0; font-weight: normal; }
 .hc-shared-app-core-about summary { cursor: pointer; list-style: none; }

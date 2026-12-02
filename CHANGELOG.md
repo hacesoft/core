@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.9
+
+- Remove administrative controls from About. Each application can now set and refresh its own About visibility.
+
+## 0.20.8
+
+- Remove the configuration information visibility selector from About. Saving and resetting About now updates only its visibility.
+
+## 0.20.7
+
+- Link the publisher name to HaCeSOFT repositories and its logo to hacesoft.cz in both About views. Rename the configuration information visibility label.
+
 ## 0.20.6
 
 - Use a dedicated third table column for the About logos.

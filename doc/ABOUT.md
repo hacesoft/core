@@ -4,14 +4,12 @@
 
 The consuming application keeps its existing dialog or settings tab. Core owns the content and the permission decisions. Core itself has no administration page.
 
-| Setting | Default | Effect |
-| --- | --- | --- |
-| About visibility | `all` | With `admin`, only Nextcloud administrators can open About. |
-| Technical information visibility | `admin` | With `all`, authenticated users may see non-sensitive diagnostics such as map cache statistics. |
-
-The settings are independent. Nextcloud administrators can always open About and change or restore both settings from any integrated app. The rules are stored together in the Nextcloud app configuration of `hc_shared_app_core`, under `about_visibility`. An update of Core or any consumer retains them. When an application already displays the card in its own settings, the locked card shows a message and the shared publisher and testing credits. The server returns HTTP 403 with only policy and credits. A standalone entry wired to the About visibility rule remains hidden.
+About visibility is stored under `core_about_visibility` in the application's own configuration namespace. `all` allows signed-in users to see the full card. Under `admin`, an existing card shows the restriction notice and credits. Administrators can always see the full card. Apps without their own setting use `all`. Core 0.20.9 no longer uses the old global `about` value. The separate `technical` policy for map diagnostics remains in Core's configuration.
 
 ## Integrating a consuming application
+
+Add the control to the consuming application's own settings and save through its admin- and CSRF-protected endpoint. Validate `all` and `admin` and write only to the app's configuration namespace, for example `$oConfig->setAppValue(Application::APP_ID, 'core_about_visibility', $sVisibility)`. The [reference app](../build/examples/empty-app/README.md) includes the endpoint and UI. After saving, call `await oAbout.refreshPolicy('hc_example_app')` to update bound buttons and open cards. Without a registered application, pass the ID directly to `getPolicy(appId)` or as the third parameter of `bindVisibility(element, 'about', appId)`.
+
 
 Use the existing Core script and stylesheet and require Core 0.19.0 for the new integration. Core uses Nextcloud's localized `appinfo/info.xml` name and accepts a registered name as a fallback. Use the original `img/app.svg`. Core reads Nextcloud's `installed_version` for each component. The repository comes from `info.xml` or the registered `repository`.
 
@@ -36,12 +34,14 @@ The default official website is `https://hacesoft.cz`. It can be changed central
 
 ## Server contract
 
-- `GET /api/v1/about/policy` returns effective permissions for the authenticated user. It includes the stored visibility values for administrators.
+- `GET /api/v1/about/policy` retains compatibility for reading technical permissions without an app ID.
 - `GET /api/v1/about/apps/{appId}` returns metadata when the user can open About and the requested HaCeSoft app is enabled for their account.
-- `PUT /api/v1/about/policy` requires a Nextcloud administrator and the Nextcloud CSRF token. It accepts `about` and `technical` with values `all` or `admin`. Restore defaults by saving the values in the table.
+- `GET /api/v1/about/apps/{appId}/policy` returns the policy for the requested enabled app. The consuming application owns the settings endpoint.
 
 The contract-v1 calls `about.register()`, `about.mount()` and `refresh()` remain usable. Legacy `updates.check()` and `/api/v1/release` return inactive results without making external requests. Existing apps that supply their own About entry or update button need to adopt the binding and remove the button in their own code.
 
 ## NC35 acceptance
 
-On a Nextcloud 35 test instance, open About in two integrated apps as admin and as a normal user. Verify both defaults, change each option independently, reload the other app, restart or upgrade Core, and check the saved policy. Verify unauthorized PUT, administrator PUT without CSRF, and restricted GETs. Compare both versions against the installed versions. Open the dialog in both themes on a phone and a tablet, verify localized labels and the approved logos, and check the network log for GitHub update requests. Record the tested application versions and results before release.
+On a Nextcloud 35 test instance, restrict one app and leave a second one open. Verify the card and both publisher links for an administrator and a normal user. Verify that the app settings endpoint rejects a normal user and an administrator without CSRF.
+
+The publisher name links to the HaCeSOFT repositories and the logo opens the HaCeSOFT website in both About views.

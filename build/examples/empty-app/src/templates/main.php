@@ -12,6 +12,7 @@ Util::addScript('hc_example_app', 'main');
 ?>
 <div
     id="hc_example_app"
+    data-about-visibility-url="<?php p($_['aboutVisibilityUrl']); ?>"
     data-app-version="<?php p($_['appVersion']); ?>"
     data-required-core-version="<?php p($_['requiredCoreVersion']); ?>"
     data-required-core-api-version="<?php p($_['requiredCoreApiVersion']); ?>"

@@ -4,14 +4,12 @@
 
 Napojená aplikace používá svůj stávající dialog nebo kartu nastavení. Obsah a oprávnění poskytuje Core. Core nemá vlastní stránku administrace.
 
-| Nastavení | Výchozí hodnota | Chování |
-| --- | --- | --- |
-| Viditelnost okna O aplikaci | `all` | Při hodnotě `admin` mohou okno otevřít pouze správci Nextcloudu. |
-| Viditelnost technických informací | `admin` | Při hodnotě `all` mohou přihlášení uživatelé vidět necitlivé údaje, například statistiky mapové cache. |
-
-Nastavení jsou nezávislá. Správce Nextcloudu může okno vždy otevřít a v libovolné napojené aplikaci obě hodnoty změnit nebo obnovit výchozí nastavení. Pravidla jsou uložená společně v konfiguraci Nextcloudu pro `hc_shared_app_core` pod klíčem `about_visibility`. Aktualizace Core ani účastnické aplikace je nepřepíše. Pokud aplikace kartu otevře ve vlastním nastavení, zamčená karta ukáže sdělení, vydavatele a výchozí poděkování. Server při tom přidá k odpovědi HTTP 403 pouze oprávnění a společné poděkování s vydavatelem. Samostatná položka napojená na viditelnost About se dál řídí nastavením správce.
+Viditelnost About se ukládá v konfiguraci konkrétní aplikace pod klíčem `core_about_visibility`. Hodnota `all` zpřístupní plnou kartu přihlášeným uživatelům. Při `admin` uživatel v již zobrazené kartě uvidí oznámení o omezení a poděkování. Správce má přístup k plné kartě vždy. Aplikace bez vlastního nastavení používají `all`. Původní globální hodnota `about` se od Core 0.20.9 nepoužívá. Samostatné pravidlo `technical` například pro diagnostiku map zůstává v konfiguraci Core.
 
 ## Napojení aplikace
+
+Aplikace přidá ovládání do vlastního nastavení a jeho hodnotu ukládá serverovým endpointem s kontrolou správce a CSRF. Zapisuje pouze do svého prostoru, například `$oConfig->setAppValue(Application::APP_ID, 'core_about_visibility', $sVisibility)`, po validaci hodnot `all` a `admin`. Příklad serveru i ovládání je v [referenční aplikaci](../build/examples/empty-app/README.md). Po uložení zavolejte `await oAbout.refreshPolicy('hc_example_app')`, aby se tlačítka a otevřená karta překreslily. Bez registrace lze předat ID přímo do `getPolicy(appId)` nebo jako třetí parametr `bindVisibility(element, 'about', appId)`.
+
 
 Použijte stávající skript a styl Core. Pro nové napojení vyžadujte Core 0.19.0. Core použije lokalizovaný název z `appinfo/info.xml` a v případě jeho absence název předaný aplikací. Ikona se načítá z původního `img/app.svg`. Verze obou komponent čte Core z hodnoty `installed_version` v Nextcloudu. Odkaz na zdrojový kód čte z `info.xml` nebo z předané hodnoty `repository`.
 
@@ -36,12 +34,14 @@ Výchozí oficiální web je `https://hacesoft.cz`. Adresu lze změnit centráln
 
 ## Serverové rozhraní
 
-- `GET /api/v1/about/policy` vrací oprávnění přihlášeného uživatele. Správci vrátí také obě uložené hodnoty.
+- `GET /api/v1/about/policy` ponechává kompatibilní čtení technických oprávnění bez ID aplikace.
 - `GET /api/v1/about/apps/{appId}` vrací metadata, pokud uživatel smí okno otevřít a má povolenou danou aplikaci HaCeSoft.
-- `PUT /api/v1/about/policy` vyžaduje oprávnění správce Nextcloudu a kontrolu CSRF. Přijímá `about` a `technical` s hodnotou `all` nebo `admin`. Výchozí stav se obnoví uložením hodnot z tabulky.
+- `GET /api/v1/about/apps/{appId}/policy` vrací pravidlo pouze pro zadanou povolenou aplikaci. Nastavení se zapisuje přes vlastní rozhraní aplikace.
 
 Dřívější volání `about.register()`, `about.mount()` a `refresh()` zůstávají použitelná. Původní `updates.check()` a `/api/v1/release` vracejí neaktivní výsledek bez externího požadavku. Pokud si aplikace položku nabídky nebo tlačítko kontroly aktualizací vykresluje sama, musí ve svém kódu napojit viditelnost a odstranit vlastní tlačítko kontroly.
 
 ## Akceptace na NC35
 
-Na testovacím Nextcloudu 35 otevřete okno ve dvou napojených aplikacích jako správce a běžný uživatel. Ověřte obě výchozí hodnoty, měňte přepínače nezávisle, znovu načtěte druhou aplikaci a po restartu či aktualizaci Core ověřte zachování nastavení. Zkontrolujte odmítnutí neoprávněného PUT, požadavku správce bez CSRF a omezených GET požadavků. Porovnejte obě verze s nainstalovaným stavem. Ověřte světlý i tmavý režim na telefonu a tabletu, lokalizované popisky, schválená loga a síťový provoz. Před vydáním zaznamenejte testované verze aplikací a výsledky.
+Na testovacím Nextcloudu 35 omezte jednu aplikaci a druhou ponechte otevřenou. Ověřte viditelnost karty a obou odkazů pod správcem a běžným uživatelem. Ověřte odmítnutí neoprávněného zápisu a zápisu správce bez CSRF na rozhraní aplikace.
+
+V plné i omezené kartě vede jméno vydavatele na repozitáře HaCeSOFT a logo otevře web HaCeSOFT.

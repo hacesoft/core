@@ -13,7 +13,6 @@ const labels = [
     "Source code",
     "Administrator settings",
     "About visibility",
-    "Technical information visibility",
     "All users",
     "Administrators only",
     "Save",

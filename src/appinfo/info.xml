@@ -104,7 +104,7 @@ Podporu dalších hlavních verzí Nextcloudu je nutné nejprve otestovat a samo
 
 **Hlášení problémů:** https://github.com/hacesoft/core/issues
 ]]></description>
-    <version>0.20.6</version>
+    <version>0.20.9</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Pavel Procházka</author>
     <namespace>HcSharedAppCore</namespace>
