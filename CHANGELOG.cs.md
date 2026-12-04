@@ -1,5 +1,26 @@
 # Historie změn
 
+## 0.30.2
+
+- Přidat původní logo testerky Kytky do plné i omezené karty O aplikaci se společným stylem log. Zachovat vlastní kredity aplikací a API v1.
+
+## 0.30.1
+
+- Sjednotit odkazy na katalogový obrázek v obou README s metadaty App Store; zachovat publikovaný náhled i grafiku.
+- Aktualizovat vývojovou závislost `ws` na 8.23.1 (CVE-2026-140009) a vyžadovat explicitní npm audit před vydáním.
+- Zachovat Core API v1 a existující data.
+
+## 0.30.0
+
+- Lokalizace mapových ovládacích prvků, nastavení cache, statistik a chyb map a polohy ve všech jedenácti jazycích.
+- Oprava prohozených lokalizovaných textů nadpisu About a omezené karty; překlad výchozích tlačítek dialogů.
+- Zachování API Core v1 a stávajících dat.
+
+## 0.20.10
+
+- Zpřehledněny společné formuláře a nastavení mapové cache, včetně úzkých pracovních ploch a skrytých akcí správce. Doplněny volitelné tematické sekce nastavení.
+- Doplněna metadata App Store ve všech jedenácti podporovaných jazycích. Zachováno rozhraní About a veřejné vývojářské podklady.
+
 ## 0.20.9
 
 - Ovládání viditelnosti zmizelo z karty O aplikaci. Každá aplikace může nastavit a obnovit své vlastní pravidlo.

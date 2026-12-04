@@ -1,3 +1,6 @@
+// 2026-12-04 / 0.30.0 — lokalizace ovládání map a cache. Prefixy: s = řetězec, o = objekt, a = pole, n = číslo, b = boolean, fn/f = funkce.
+import { translateMap as tr, translateMapError } from './map-i18n'
+import { getCoreLocale } from './about-i18n'
 import { watchLocation, followLocation } from './map-location'
 import { createTileLoader } from './map-tile-loader'
 import { dialogs } from './dialogs'
@@ -137,8 +140,9 @@ class CoreMapController {
     } finally { this.bRefreshing = false }
   }
 
+  /** Přidá oLayer k mapě a aktualizuje jej; Promise<void>. Mění registry vrstev a volá jejich adaptér. */
   async addLayer(oLayer: MapLayerAdapter): Promise<void> {
-    if (this.oLayers.has(oLayer.id)) throw new Error('Map layer id already exists: ' + oLayer.id)
+    if (this.oLayers.has(oLayer.id)) throw new Error(tr('Map layer id already exists: {id}', { id: oLayer.id }))
     this.oLayers.set(oLayer.id, oLayer); await oLayer.attach(this as unknown as MapController); await oLayer.update(this.getViewport())
   }
   async removeLayer(sId: string): Promise<void> { const oLayer = this.oLayers.get(sId); if (!oLayer) return; this.oLayers.delete(sId); await oLayer.detach() }
@@ -170,17 +174,19 @@ class CoreMapController {
   async destroy(): Promise<void> { if (this.bDestroyed) return; this.bDestroyed = true; this.emit('destroyed', null); this.disableCompass(); this.oResizeObserver.disconnect(); for (const [, sDriverEvent, fnHandler] of this.aDriverBindings) this.oDriver.off(sDriverEvent, fnHandler); for (const oLayer of this.oLayers.values()) { await oLayer.detach(); await oLayer.destroy() }; this.oLayers.clear(); this.oControls?.remove(); this.oCompassOverlay?.remove(); this.oDriver.destroy?.(); this.element.classList.remove('hc-shared-app-core-map') }
   private bindDriver(sCoreEvent: MapEventName, sDriverEvent: 'movestart' | 'moveend' | 'zoomstart' | 'zoomend'): void { const fnHandler = () => { if (this.bDestroyed || this.bRefreshing) return; if (sDriverEvent.endsWith('end')) this.refresh(sCoreEvent); else this.emit(sCoreEvent, this.getViewport()) }; this.aDriverBindings.push([sCoreEvent, sDriverEvent, fnHandler]); this.oDriver.on(sDriverEvent, fnHandler) }
   private emit(sEvent: MapEventName, oPayload: unknown): void { for (const fnListener of this.oListeners.get(sEvent) ?? []) fnListener(oPayload) }
+  /** Vytvoří lokalizované ovládací prvky; bez parametrů, void; připojí tlačítka k DOM a registruje události. */
   private mountControls(): void {
     const oConfig = { zoom: true, home: true, gps: true, compass: true, ...this.oOptions.controls }
     const oControls = document.createElement('div'); oControls.className = 'hc-shared-app-core-map__controls'
     const fnButton = (sLabel: string, sTitle: string, fnClick: () => unknown | Promise<unknown>): void => { const oButton = document.createElement('button'); oButton.type = 'button'; oButton.textContent = sLabel; oButton.title = sTitle; oButton.setAttribute('aria-label', sTitle); oButton.addEventListener('click', () => void fnClick()); oControls.append(oButton) }
-    if (oConfig.zoom) { fnButton('+', 'Přiblížit', () => this.oDriver.zoomIn()); fnButton('−', 'Oddálit', () => this.oDriver.zoomOut()) }
-    if (oConfig.home && this.oOptions.home) fnButton('⌂', 'Domovská pozice', () => { this.oDriver.setView(this.oOptions.home!); this.refresh() })
-    if (oConfig.gps && 'geolocation' in navigator) fnButton('◎', 'Moje poloha', () => this.locate())
-    if (oConfig.compass && this.isCompassAvailable()) fnButton('🧭', 'Kompas', () => this.bCompassEnabled ? this.disableCompass() : this.enableCompass())
+    if (oConfig.zoom) { fnButton('+', tr("Zoom in"), () => this.oDriver.zoomIn()); fnButton('−', tr("Zoom out"), () => this.oDriver.zoomOut()) }
+    if (oConfig.home && this.oOptions.home) fnButton('⌂', tr("Home position"), () => { this.oDriver.setView(this.oOptions.home!); this.refresh() })
+    if (oConfig.gps && 'geolocation' in navigator) fnButton('◎', tr("My location"), () => this.locate())
+    if (oConfig.compass && this.isCompassAvailable()) fnButton('🧭', tr("Compass"), () => this.bCompassEnabled ? this.disableCompass() : this.enableCompass())
     this.element.append(oControls); this.oControls = oControls
   }
-  private mountCompassOverlay(): void { if (!this.oOptions.compassOverlay) return; const oConfig = typeof this.oOptions.compassOverlay === 'boolean' ? {} : this.oOptions.compassOverlay; if (oConfig.mode === 'off') return; const oOverlay = document.createElement('div'); oOverlay.className = 'hc-shared-app-core-map__compass hc-shared-app-core-map__compass--' + (oConfig.mode ?? 'rose') + ' hc-shared-app-core-map__compass--' + (oConfig.position ?? 'bottom-right') + ' hc-shared-app-core-map__compass--' + (oConfig.size ?? 'medium'); oOverlay.style.opacity = String(Math.min(1, Math.max(0, oConfig.opacity ?? .75))); oOverlay.setAttribute('aria-label', 'Orientace mapy'); this.element.append(oOverlay); this.oCompassOverlay = oOverlay; this.updateCompass() }
+  /** Vytvoří kompas dle konfigurace; bez parametrů, void; upraví DOM mapy. */
+  private mountCompassOverlay(): void { if (!this.oOptions.compassOverlay) return; const oConfig = typeof this.oOptions.compassOverlay === 'boolean' ? {} : this.oOptions.compassOverlay; if (oConfig.mode === 'off') return; const oOverlay = document.createElement('div'); oOverlay.className = 'hc-shared-app-core-map__compass hc-shared-app-core-map__compass--' + (oConfig.mode ?? 'rose') + ' hc-shared-app-core-map__compass--' + (oConfig.position ?? 'bottom-right') + ' hc-shared-app-core-map__compass--' + (oConfig.size ?? 'medium'); oOverlay.style.opacity = String(Math.min(1, Math.max(0, oConfig.opacity ?? .75))); oOverlay.setAttribute('aria-label', tr("Map orientation")); this.element.append(oOverlay); this.oCompassOverlay = oOverlay; this.updateCompass() }
   private updateCompass(): void { if (!this.oCompassOverlay) return; const oConfig = this.oOptions.compassOverlay; this.oCompassOverlay.textContent = (oConfig && oConfig !== true && oConfig.mode === 'dial') ? Math.round(this.nRotationDeg) + '°' : 'N'; this.oCompassOverlay.style.transform = 'rotate(' + -this.nRotationDeg + 'deg)' }
 }
 
@@ -205,6 +211,7 @@ const fCoreMapsUrl = (sPath: string): string => {
   const oOc = (window as unknown as { OC?: { generateUrl?: (path: string) => string } }).OC
   return oOc?.generateUrl?.('/apps/hc_shared_app_core/api/v1/maps' + sPath) ?? '/index.php/apps/hc_shared_app_core/api/v1/maps' + sPath
 }
+/** Načte JSON z sUrl s volitelným oInit; vrací Promise<T>. Síťový požadavek, timeout a lokalizace chyb. */
 const fMapsJson = async <T>(sUrl: string, oInit: RequestInit = {}): Promise<T> => {
   const oOc = (window as unknown as { OC?: { requestToken?: string } }).OC
   const oAbort = new AbortController()
@@ -212,12 +219,12 @@ const fMapsJson = async <T>(sUrl: string, oInit: RequestInit = {}): Promise<T> =
   oInit.signal?.addEventListener('abort', fnAbort, { once: true })
   if (oInit.signal?.aborted) oAbort.abort()
   let nTimer: ReturnType<typeof setTimeout>
-  const oTimeout = new Promise<never>((_, fnReject) => { nTimer = setTimeout(() => { oAbort.abort(); fnReject(new Error('Core Maps neodpovědělo včas.')) }, 10000) })
+  const oTimeout = new Promise<never>((_, fnReject) => { nTimer = setTimeout(() => { oAbort.abort(); fnReject(new Error(tr('Core Maps did not respond in time.'))) }, 10000) })
   try {
     return await Promise.race([oTimeout, (async () => {
-      const oResponse = await fetch(sUrl, { credentials: 'same-origin', cache: 'no-store', ...oInit, signal: oAbort.signal, headers: { Accept: 'application/json', ...(oInit.body ? { 'Content-Type': 'application/json', requesttoken: oOc?.requestToken ?? '' } : {}), ...oInit.headers } })
-      const oPayload = await oResponse.json() as T & { error?: string }
-      if (!oResponse.ok) throw new Error(oPayload.error ?? 'Core Maps request failed (HTTP ' + oResponse.status + ').')
+      const oResponse = await fetch(sUrl, { credentials: 'same-origin', cache: 'no-store', ...oInit, signal: oAbort.signal, headers: { Accept: 'application/json', ...(oInit.body ? { 'Content-Type': 'application/json', requesttoken: oOc?.requestToken ?? '' } : {}), ...oInit.headers } }).catch((oError: unknown) => { if (oError instanceof DOMException && oError.name === 'AbortError') throw oError; throw new Error(tr('Map request failed.')) })
+      const oPayload = await oResponse.json().catch(() => { throw new Error(tr('Core Maps request failed (HTTP {status}).', { status: oResponse.status })) }) as T & { error?: string }
+      if (!oResponse.ok) throw new Error(translateMapError(oPayload?.error, 'Core Maps request failed (HTTP {status}).', { status: oResponse.status }))
       return oPayload
     })()])
   } finally { clearTimeout(nTimer!); oInit.signal?.removeEventListener('abort', fnAbort) }
@@ -228,19 +235,21 @@ const fFormatBytes = (nBytes: number): string => nBytes >= 1073741824
   ? (nBytes / 1073741824).toFixed(2) + ' GiB'
   : (nBytes / 1048576).toFixed(1) + ' MiB'
 
+/** Otevře společné nastavení cache; bez parametrů, vrací ovladač dialogu. Mění DOM a volá mapové API po uživatelských akcích. */
 const fOpenCacheSettings = () => {
   const oContent = document.createElement('div')
   oContent.className = 'hc-shared-app-core-map-cache-settings'
   const oLoading = document.createElement('p')
-  oLoading.textContent = 'Načítám společné nastavení a statistiky cache…'
+  oLoading.textContent = tr("Loading shared cache settings and statistics…")
   oContent.append(oLoading)
   const oDialog = dialogs.open({
-    title: 'Mapová cache a životnost dat',
+    title: tr("Map cache and data lifetime"),
     content: oContent,
     size: 'large',
-    actions: [{ label: 'Zavřít' }],
+    actions: [{ label: tr("Close") }],
   })
 
+  /** Načte statistiky a přerenderuje dialog; bez parametrů, Promise<void>; síť a DOM. */
   const fRender = async (): Promise<void> => {
     try {
       const oStats = await fMapsJson<MapDiagnostics>(fCoreMapsUrl('/diagnostics'))
@@ -253,13 +262,13 @@ const fOpenCacheSettings = () => {
         if (sMin) oInput.min = sMin; if (sMax) oInput.max = sMax; if (sStep) oInput.step = sStep
         oLabel.append(oText, oInput); oForm.append(oLabel); return oInput
       }
-      const oLimit = fField('Maximální velikost cache (GiB)', 'limit', (oStats.cacheLimitBytes / 1073741824).toFixed(1), 'number', '0.1', '5', '0.1')
-      const oTileTtl = fField('Maximální čerstvost podkladů (dny)', 'tileTtl', String(Math.round(oStats.tileCacheTtlSeconds / 86400)), 'number', '1', '3650', '1')
-      const oBrowserTtl = fField('Maximum v prohlížeči (dny)', 'browserTtl', String(Math.round(oStats.browserCacheTtlSeconds / 86400)), 'number', '1', '365', '1')
-      const oTileRpm = fField('Požadavky na doplnění cache za minutu', 'tileRpm', String(oStats.tileRequestsPerMinute), 'number', '60', '10000', '10')
-      const oExternalRpm = fField('Externí přenosy za minutu', 'externalRpm', String(oStats.externalRequestsPerMinute), 'number', '10', '5000', '10')
+      const oLimit = fField(tr("Maximum cache size (GiB)"), 'limit', (oStats.cacheLimitBytes / 1073741824).toFixed(1), 'number', '0.1', '5', '0.1')
+      const oTileTtl = fField(tr("Maximum tile freshness (days)"), 'tileTtl', String(Math.round(oStats.tileCacheTtlSeconds / 86400)), 'number', '1', '3650', '1')
+      const oBrowserTtl = fField(tr("Maximum browser cache age (days)"), 'browserTtl', String(Math.round(oStats.browserCacheTtlSeconds / 86400)), 'number', '1', '365', '1')
+      const oTileRpm = fField(tr("Cache fill requests per minute"), 'tileRpm', String(oStats.tileRequestsPerMinute), 'number', '60', '10000', '10')
+      const oExternalRpm = fField(tr("External transfers per minute"), 'externalRpm', String(oStats.externalRequestsPerMinute), 'number', '10', '5000', '10')
       const oProviderLabel = document.createElement('label')
-      const oProviderText = document.createElement('span'); oProviderText.textContent = 'Výchozí provider'
+      const oProviderText = document.createElement('span'); oProviderText.textContent = tr("Default provider")
       const oProvider = document.createElement('select')
       for (const oItem of oStats.providers.filter((oItem) => oItem.enabled)) {
         const oOption = document.createElement('option'); oOption.value = oItem.id; oOption.textContent = oItem.name; oOption.selected = oItem.id === oStats.defaultProvider; oProvider.append(oOption)
@@ -268,64 +277,64 @@ const fOpenCacheSettings = () => {
 
       for (const oControl of [oProvider, oLimit, oTileTtl, oBrowserTtl, oTileRpm, oExternalRpm]) oControl.disabled = !oStats.canManage
 
-      const oSave = document.createElement('button'); oSave.type = 'submit'; oSave.textContent = 'Uložit globální nastavení'
+      const oSave = document.createElement('button'); oSave.type = 'submit'; oSave.textContent = tr("Save global settings")
       oSave.hidden = !oStats.canManage
       const oSaveStatus = document.createElement('span'); oSaveStatus.className = 'hc-shared-app-core-map-cache-settings__status'; oSaveStatus.setAttribute('aria-live', 'polite')
       const oSaveRow = document.createElement('div'); oSaveRow.className = 'hc-shared-app-core-map-cache-settings__actions'; oSaveRow.append(oSave, oSaveStatus); oForm.append(oSaveRow)
 
       const oStatistics = document.createElement('section'); oStatistics.className = 'hc-shared-app-core-map-cache-settings__statistics'
-      const oHeading = document.createElement('h3'); oHeading.textContent = 'Statistiky cache'; oStatistics.append(oHeading)
+      const oHeading = document.createElement('h3'); oHeading.textContent = tr("Cache statistics"); oStatistics.append(oHeading)
       const aStatistics: Array<[string, string]> = [
-        ['Obsazeno', fFormatBytes(oStats.cacheBytes) + ' z ' + fFormatBytes(oStats.cacheLimitBytes) + ' (' + oStats.cacheUsagePercent.toFixed(2) + ' %)'],
-        ['Sdílená počítadla', oStats.runtimeCache ? oStats.runtimeCache.backend + (oStats.runtimeCache.available ? ' – dostupná' : ' – nedostupná') : 'Neověřeno'],
-        ['Počet dlaždic', String(oStats.cacheEntryCount)],
-        ['Odmítnuto limitem', String(oStats.rateLimitedRequests ?? '—')],
-        ['Chyby počítadla / poskytovatele', (oStats.limiterUnavailableRequests ?? '—') + ' / ' + (oStats.providerErrors ?? '—')],
-        ['Hit / miss dnes', (oStats.cacheHits ?? '—') + ' / ' + (oStats.cacheMisses ?? '—')],
-        ['Externí / ušetřené', (oStats.externalRequests ?? '—') + ' / ' + (oStats.savedExternalRequests ?? '—')],
-        ['Nejstarší položka', oStats.cacheOldestStoredAt ? new Date(oStats.cacheOldestStoredAt).toLocaleString() : '—'],
-        ['Nejnovější položka', oStats.cacheNewestStoredAt ? new Date(oStats.cacheNewestStoredAt).toLocaleString() : '—'],
+        [tr("Used space"), tr('{used} of {limit} ({percent}%)', { used: fFormatBytes(oStats.cacheBytes), limit: fFormatBytes(oStats.cacheLimitBytes), percent: oStats.cacheUsagePercent.toLocaleString(getCoreLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })],
+        [tr("Shared counters"), oStats.runtimeCache ? oStats.runtimeCache.backend + (' – ' + tr(oStats.runtimeCache.available ? 'Available' : 'Unavailable')) : tr("Not verified")],
+        [tr("Tile count"), String(oStats.cacheEntryCount)],
+        [tr("Rate-limited requests"), String(oStats.rateLimitedRequests ?? '—')],
+        [tr("Counter / provider errors"), (oStats.limiterUnavailableRequests ?? '—') + ' / ' + (oStats.providerErrors ?? '—')],
+        [tr("Cache hits / misses today"), (oStats.cacheHits ?? '—') + ' / ' + (oStats.cacheMisses ?? '—')],
+        [tr("External / saved requests"), (oStats.externalRequests ?? '—') + ' / ' + (oStats.savedExternalRequests ?? '—')],
+        [tr("Oldest entry"), oStats.cacheOldestStoredAt ? new Date(oStats.cacheOldestStoredAt).toLocaleString(getCoreLocale()) : '—'],
+        [tr("Newest entry"), oStats.cacheNewestStoredAt ? new Date(oStats.cacheNewestStoredAt).toLocaleString(getCoreLocale()) : '—'],
       ]
       const oList = document.createElement('dl')
       for (const [sName, sValue] of aStatistics) { const oRow = document.createElement('div'); const oTerm = document.createElement('dt'); oTerm.textContent = sName; const oValue = document.createElement('dd'); oValue.textContent = sValue; oRow.append(oTerm, oValue); oList.append(oRow) }
       oStatistics.append(oList)
 
       const oMaintenance = document.createElement('section'); oMaintenance.className = 'hc-shared-app-core-map-cache-settings__maintenance'
-      const oMaintenanceHeading = document.createElement('h3'); oMaintenanceHeading.textContent = 'Údržba cache'
+      const oMaintenanceHeading = document.createElement('h3'); oMaintenanceHeading.textContent = tr("Cache maintenance")
       const oMaintenanceStatus = document.createElement('p'); oMaintenanceStatus.setAttribute('aria-live', 'polite')
       const fClearButton = (sLabel: string, oOptions: MapCacheClearOptions): HTMLButtonElement => {
         const oButton = document.createElement('button'); oButton.type = 'button'; oButton.textContent = sLabel
         oButton.addEventListener('click', async () => {
           let bConfirmed = oOptions.mode !== 'all'
-          if (!bConfirmed) bConfirmed = await dialogs.confirm({ title: 'Vymazat celou mapovou cache?', message: 'Všechny aplikace budou muset potřebné dlaždice znovu stáhnout.', confirmLabel: 'Ano, vymazat', cancelLabel: 'Zrušit', danger: true })
+          if (!bConfirmed) bConfirmed = await dialogs.confirm({ title: tr("Clear the entire map cache?"), message: tr("All applications will need to download the required tiles again."), confirmLabel: tr("Yes, clear"), cancelLabel: tr("Cancel"), danger: true })
           if (!bConfirmed) return
-          oButton.disabled = true; oMaintenanceStatus.textContent = 'Probíhá údržba…'
-          try { const oResult = await fMapsJson<MapCacheClearResult>(fCoreMapsUrl('/cache/clear'), { method: 'POST', body: JSON.stringify({ ...oOptions, confirm: bConfirmed }) }); oMaintenanceStatus.textContent = 'Odstraněno ' + oResult.deletedEntries + ' položek (' + fFormatBytes(oResult.deletedBytes) + ').'; window.setTimeout(() => void fRender(), 600) }
-          catch (oError) { oMaintenanceStatus.textContent = oError instanceof Error ? oError.message : String(oError) }
+          oButton.disabled = true; oMaintenanceStatus.textContent = tr("Maintenance in progress…")
+          try { const oResult = await fMapsJson<MapCacheClearResult>(fCoreMapsUrl('/cache/clear'), { method: 'POST', body: JSON.stringify({ ...oOptions, confirm: bConfirmed }) }); oMaintenanceStatus.textContent = tr('Removed entries: {count} ({size}).', { count: oResult.deletedEntries, size: fFormatBytes(oResult.deletedBytes) }); window.setTimeout(() => void fRender(), 600) }
+          catch (oError) { oMaintenanceStatus.textContent = oError instanceof Error ? oError.message : tr('Cache maintenance failed.') }
           finally { oButton.disabled = false }
         }); return oButton
       }
       const oMaintenanceActions = document.createElement('div'); oMaintenanceActions.className = 'hc-shared-app-core-map-cache-settings__actions'
-      oMaintenanceActions.append(fClearButton('Odstranit prošlé', { mode: 'expired' }), fClearButton('Vymazat vše', { mode: 'all' }))
+      oMaintenanceActions.append(fClearButton(tr("Remove expired entries"), { mode: 'expired' }), fClearButton(tr("Clear all"), { mode: 'all' }))
       oMaintenanceActions.hidden = !oStats.canManage
       oMaintenance.append(oMaintenanceHeading, oMaintenanceActions, oMaintenanceStatus)
 
       if (!oStats.canManage) {
-        const oReadOnly = document.createElement('p'); oReadOnly.textContent = 'Statistiky jsou dostupné pouze pro čtení. Globální nastavení může změnit správce.'; oForm.prepend(oReadOnly)
+        const oReadOnly = document.createElement('p'); oReadOnly.textContent = tr("Statistics are read-only. Only an administrator can change global settings."); oForm.prepend(oReadOnly)
       }
 
       oForm.addEventListener('submit', async (oEvent) => {
-        oEvent.preventDefault(); oSave.disabled = true; oSaveStatus.textContent = 'Ukládám…'
+        oEvent.preventDefault(); oSave.disabled = true; oSaveStatus.textContent = tr("Saving…")
         try {
           await fMapsJson<MapDiagnostics>(fCoreMapsUrl('/config'), { method: 'PUT', body: JSON.stringify({ defaultProvider: oProvider.value, cacheLimitBytes: Math.round(Number(oLimit.value) * 1073741824), tileCacheTtlDays: Number(oTileTtl.value), browserCacheTtlDays: Number(oBrowserTtl.value), tileRequestsPerMinute: Number(oTileRpm.value), externalRequestsPerMinute: Number(oExternalRpm.value) }) })
-          oSaveStatus.textContent = 'Globální nastavení bylo uloženo.'; window.setTimeout(() => void fRender(), 600)
-        } catch (oError) { oSaveStatus.textContent = oError instanceof Error ? oError.message : String(oError) }
+          oSaveStatus.textContent = tr("Global settings saved."); window.setTimeout(() => void fRender(), 600)
+        } catch (oError) { oSaveStatus.textContent = oError instanceof Error ? oError.message : tr('Could not save global settings.') }
         finally { oSave.disabled = false }
       })
-      const oPolicy = document.createElement('p'); oPolicy.textContent = 'Čtení dlaždice neprodlužuje její čerstvost. Hlavičky poskytovatele mohou nastavit kratší dobu. Limity chrání poskytovatele; ověřené výchozí hodnoty jsou 10 000 požadavků na cache a 5 000 externích přenosů za minutu.'
+      const oPolicy = document.createElement('p'); oPolicy.textContent = tr("Reading a tile does not extend its freshness. Provider headers may specify a shorter lifetime. Limits protect providers; the verified defaults are 10,000 cache requests and 5,000 external transfers per minute.")
       oContent.replaceChildren(oPolicy, oForm, oStatistics, oMaintenance)
     } catch (oError) {
-      const oFailure = document.createElement('p'); oFailure.className = 'hc-shared-app-core-map-cache-settings__error'; oFailure.textContent = oError instanceof Error ? oError.message : 'Nastavení cache nelze načíst.'; oContent.replaceChildren(oFailure)
+      const oFailure = document.createElement('p'); oFailure.className = 'hc-shared-app-core-map-cache-settings__error'; oFailure.textContent = oError instanceof Error ? oError.message : tr("Could not load cache settings."); oContent.replaceChildren(oFailure)
     }
   }
   void fRender()

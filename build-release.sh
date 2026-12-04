@@ -18,7 +18,10 @@ for file in $INSTALL_FILES; do
 done
 python3 "$ROOT/scripts/check-appstore-metadata.py"
 cd "$ROOT/build"
-npm ci
+# 2026-12-04 / 0.30.1: run an explicit, blocking security audit.
+# Registry failure or HIGH/CRITICAL findings must not produce a release.
+npm ci --no-audit
+npm audit --audit-level=high
 npm run check
 npm run build
 # Release policy: canonical artifacts never contain JavaScript source maps.

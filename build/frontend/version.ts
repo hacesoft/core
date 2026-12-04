@@ -1,4 +1,7 @@
-export const CORE_VERSION = '0.20.9'
+// Identita a kontrola kompatibility Core; s = řetězec, n = číslo, a = seznam.
+// 2026-12-04 / 0.30.0: synchronizace verze s metadaty; algoritmus beze změny.
+// 2026-12-04 / 0.30.2: version synchronization; API unchanged.
+export const CORE_VERSION = '0.30.2'
 export const API_VERSION = 1
 
 // Same SemVer precedence as bootstrap; malformed public input throws.

@@ -1,5 +1,7 @@
 # HC Shared App Core pro Nextcloud
 
+Aktuální verze: **0.30.2**.
+
 **Česky** · [English](README.md)
 
 **HC Shared App Core** je sdílená komponenta aplikací HaCeSoft pro Nextcloud 35. Vlastní pracovní plochu nemá. ID aplikace je `hc_shared_app_core`.
@@ -13,7 +15,7 @@
 
 ## Snímek obrazovky
 
-![Přehled HC Shared App Core z katalogu](https://raw.githubusercontent.com/hacesoft/core/v0.18.7/assets/appstore/core-cover.png)
+![Přehled HC Shared App Core z katalogu](https://raw.githubusercontent.com/hacesoft/core/v0.18.7/assets/appstore/core-cover-small.png)
 
 ## Jak začít
 
@@ -29,6 +31,8 @@ Core využívá [Rodokmen](https://github.com/hacesoft/familytree), [Home Wiki](
 - [Bezpečnost a oprávnění](docs/cz/SECURITY.md) · [Okno O aplikaci a viditelnost](doc/ABOUT_CZ.md)
 
 - [Vizuální editor a kompatibilita s Home Wiki](doc/EDITOR_CZ.md)
+
+- [Referenční API Core a tematická nastavení](docs/cz/CORE_REFERENCE.md)
 
 ## Projekt
 

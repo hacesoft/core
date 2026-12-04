@@ -1,4 +1,5 @@
 // 0.19.0 — About labels. Prefixes: a = array, i = index, o = object, s = string.
+// 2026-12-04 / 0.30.0 — společné lokalizace map, dialogů a About; b = boolean, s = řetězec, o = objekt.
 import cs from '../../src/l10n/cs.json'
 import de from '../../src/l10n/de.json'
 import en from '../../src/l10n/en.json'
@@ -13,9 +14,18 @@ import uk from '../../src/l10n/uk.json'
 
 const oTranslations: Record<string, { translations: Record<string, string> }> = { cs, de, en, es, fr, it, nl, pl, pt, sk, uk }
 
-/** Prefer the Nextcloud account language, with English as the default. */
+/** Určí jazyk účtu Nextcloud, jinak dokumentu, s fallbackem EN. Bez parametrů a vedlejších účinků; vrací kód jazyka. */
+export const getCoreLocale = (): string => {
+  const oNextcloud = typeof window === 'undefined' ? undefined : (window as Window & { OC?: { getLanguage?: () => string } }).OC
+  const sLocale = (oNextcloud?.getLanguage?.() || (typeof document === 'undefined' ? '' : document.documentElement.lang) || 'en').toLowerCase().split(/[-_]/)[0]!
+  return Object.prototype.hasOwnProperty.call(oTranslations, sLocale) ? sLocale : 'en'
+}
+
+/** Ověří, zda anglický klíč sText existuje v katalogu. Vrací boolean, bez vedlejších účinků. */
+export const hasCoreTranslation = (sText: string): boolean => Object.prototype.hasOwnProperty.call(oTranslations.en!.translations, sText)
+
+/** Přeloží klíč sText do jazyka účtu, jinak anglicky. Vrací řetězec; nemění stav. */
 export const translateAbout = (sText: string): string => {
-  const oNextcloud = (window as Window & { OC?: { getLanguage?: () => string } }).OC
-  const sLocale = (oNextcloud?.getLanguage?.() || document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0]!
-  return oTranslations[sLocale]?.translations[sText] ?? sText
+  if (!hasCoreTranslation(sText)) return sText
+  return oTranslations[getCoreLocale()]?.translations[sText] ?? oTranslations.en!.translations[sText] ?? sText
 }

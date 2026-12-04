@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+// 2026-12-04 / 0.30.2 — ověření loga testerky v plném i omezeném About.
+// Předpony: o = objekt/HTML prvek, s = řetězec.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { about, updates } from '../about'
+import sTestingLogo from '../../../src/img/logo_kytka.webp?inline'
 
 const app = { id: 'hc_stickynotes', name: 'Sticky Notes', version: '1.0.0', repository: 'https://github.com/hacesoft/StickyNotes' }
 const normal = { canViewAbout: true, canViewTechnical: false, canManage: false }
@@ -10,7 +13,7 @@ const details = (policy = normal) => ({
   app: { name: 'Žluté lístečky', version: '2.0.15', iconUrl: '/apps/hc_stickynotes/img/app.svg', repository: app.repository },
   core: { version: '0.18.8', iconUrl: '/apps/hc_shared_app_core/img/app.svg' },
   publisher: { name: 'HaCeSOFT', website: 'https://publisher.example/', iconUrl: '/apps/hc_shared_app_core/img/hacesoft.png' },
-  testing: { name: 'Kytka' },
+  testing: { name: 'Kytka', iconUrl: '/apps/hc_shared_app_core/api/v1/about/logos/kytka' },
 })
 const response = (body: unknown, status = 200) => Promise.resolve({ ok: status < 400, status, json: async () => body })
 
@@ -32,11 +35,13 @@ it('uses installed metadata, links and logos with no external update requests fo
   expect(host.textContent).toContain('Kytka')
   expect(host.textContent).not.toContain('1.0.0')
   expect(host.querySelector('form')).toBeNull()
-  expect(host.querySelectorAll('img')).toHaveLength(3)
+  expect(host.querySelectorAll('img')).toHaveLength(4)
   const rows = Array.from(host.querySelectorAll('table tr'))
   expect(rows.every(row => row.children.length === 3)).toBe(true)
   expect(rows.filter(row => row.children[2]?.querySelector('img')).map(row => row.firstElementChild?.textContent))
-    .toEqual(['HC Shared App Core', 'Publisher'])
+    .toEqual(['HC Shared App Core', 'Publisher', 'Testing'])
+  const oTestingRow = rows.find(oRow => oRow.firstElementChild?.textContent === 'Testing')
+  expect(oTestingRow?.querySelector('.hc-shared-app-core-about__logo img')?.getAttribute('src')).toBe(sTestingLogo)
   expect(Array.from(host.querySelectorAll('a'), link => link.href)).toEqual(['https://github.com/hacesoft?tab=repositories', 'https://hacesoft.cz/', 'https://publisher.example/', app.repository])
   expect(await updates.check(app)).toMatchObject({ state: 'unavailable', updateAvailable: false })
   expect(await updates.check()).toMatchObject({ core: { updateAvailable: false } })
@@ -64,6 +69,8 @@ it('renders a locked card with shared credits and keeps a bound entry hidden', a
   expect(links.map(link => link.href)).toEqual(['https://github.com/hacesoft?tab=repositories', 'https://hacesoft.cz/'])
   expect(links.every(link => link.target === '_blank' && link.rel === 'noopener noreferrer')).toBe(true)
   expect(links[1]?.querySelector('img')).not.toBeNull()
+  expect(host.querySelectorAll('.hc-shared-app-core-about__logo img')).toHaveLength(2)
+  expect(host.querySelector('tr:last-child .hc-shared-app-core-about__logo img')?.getAttribute('src')).toBe(sTestingLogo)
   expect(host.textContent).not.toContain('1.0.0')
   view.destroy()
   dispose()
@@ -113,5 +120,6 @@ it('omits unsafe links and permits a per-app testing credit', async () => {
   expect(host.textContent).not.toContain('Kytka')
   expect(host.querySelector('a:not(.hc-shared-app-core-about__publisher-link)')).toBeNull()
   expect(host.querySelectorAll('img')).toHaveLength(3)
+  expect(host.querySelector(`img[src="${sTestingLogo}"]`)).toBeNull()
   view.destroy()
 })

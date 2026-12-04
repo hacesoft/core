@@ -28,7 +28,7 @@ oAboutButton.addEventListener('click', async () => {
 
 Napojte všechny vstupy včetně karet nastavení a položek v dalších nabídkách. Pokud aktivní karta přestane být dostupná, přepněte v aplikaci na dostupnou kartu. Pro technické položky použijte `bindVisibility(oElement, 'technical')`. Serverové endpointy s necitlivými údaji mohou ověřit oprávnění přes `AboutPolicy::permissions()`. Citlivé údaje vyžadují samostatnou kontrolu oprávnění správce na serveru a do okna O aplikaci nepatří. Běžná uživatelská nastavení ponechte mimo toto pravidlo.
 
-Vydavatele i výchozí poděkování poskytuje Core. Vlastní schválené poděkování lze předat jako `testing: { name, iconUrl }`. Core umí načíst přibalené logo `src/img/hacesoft.svg`, `.png` nebo `.gif` a volitelně `src/img/kytka.svg`, `.png` nebo `.gif`. Logo Core zůstává v `src/img/app.svg`. Ikony se načítají pouze ze stejného serveru.
+Vydavatele i výchozí poděkování poskytuje Core. Vlastní schválené poděkování lze předat jako `testing: { name, iconUrl }`. Core obsahuje `src/img/hacesoft.gif`, `src/img/app.svg` a originál `src/img/logo_kytka.webp`. Výchozí logo testerky je v plné i omezené kartě ve stejném sloupci a se stejnou zobrazovací výškou jako ostatní loga. Vlastní kredit aplikace si ponechá svou ikonu; externí URL obrázků z metadat nejsou přijímány. Originály poskytuje také stejná trasa serveru.
 
 Výchozí oficiální web je `https://hacesoft.cz`. Adresu lze změnit centrálně klíčem `about_website` v konfiguraci Core. Výjimku pro konkrétní aplikaci lze nastavit hodnotou `website` při registraci nebo adresou `website` z metadat aplikace, pokud nemíří na GitHub. Chybějící odkazy a obrázky se vynechají.
 

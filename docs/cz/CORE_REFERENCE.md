@@ -74,3 +74,9 @@ Veřejné režimy jsou `none`, `solid`, `gradient` a `image` s HTTPS URL bez př
 
 
 Veřejné `core.concurrency` sjednocuje klientský revision/409 workflow a konflikt dialog. Serverová compare-and-swap kontrola zůstává povinností spotřebitele. Core jednotkové testy ověřují revision payload, rozpoznání 409 a volby dialogu; provozní multi-user test se provádí v konkrétní aplikaci.
+
+## Tematické nastavení (od Core 0.20.10)
+
+Pro přehledné skupiny použijte obal `hc-shared-app-core-settings-layout` a jednotlivé prvky `section` nebo `fieldset` s třídou `hc-shared-app-core-settings-section`, nadpisem či legendou a vlastními ovládacími prvky. Pro standardní formulář lze použít `core.forms.create`. Popisky dodává aplikace ze své lokalizace. Třídy jsou pouze prezentační; nijak nemění ukládání ani oprávnění. Nepřidávejte do Core globální přepínač About.
+
+Od Core 0.30.0 se popisky map, cache a uživatelská mapová hlášení řídí jazykem účtu Nextcloud (11 jazyků, anglický fallback). Technické kódy API a identifikátory poskytovatelů zůstávají stejné.

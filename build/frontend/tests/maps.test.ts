@@ -87,6 +87,7 @@ describe('Core Maps', () => {
   })
 
   it('opens the shared responsive cache settings dialog', async () => {
+    vi.stubGlobal('OC', { getLanguage: () => 'cs', generateUrl: (sPath: string) => '/nextcloud/index.php' + sPath, requestToken: 'token' })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({

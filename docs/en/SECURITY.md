@@ -20,3 +20,7 @@ Core uses Nextcloud's collaboration search and follows its directory visibility 
 Contact HaCeSoft via the [official website](https://hacesoft.cz). Share the affected Core and Nextcloud versions, component, observed impact and any sanitized diagnostics privately. Avoid posting account data, tokens, provider keys or a working reproduction in a public issue.
 
 [Nextcloud app security guidelines](https://docs.nextcloud.com/server/stable/developer_manual/prologue/security.html)
+
+### Dependency audit at release
+
+Since Core 0.30.1, the release script runs `npm ci --no-audit` followed by `npm audit --audit-level=high`. A high or critical finding or an unavailable audit endpoint stops the build. Do not use `npm audit fix --force` as an automatic release step. Review findings and update the committed lockfile deliberately. The development-only `ws` dependency is pinned by the lockfile to 8.23.1 to address [CVE-2026-140009](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).

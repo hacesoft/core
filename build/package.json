@@ -1,6 +1,6 @@
 {
   "name": "hc-shared-app-core",
-  "version": "0.20.9",
+  "version": "0.30.2",
   "private": true,
   "type": "module",
   "scripts": {

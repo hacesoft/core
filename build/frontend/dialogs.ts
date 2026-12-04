@@ -1,3 +1,5 @@
+// 2026-12-04 / 0.30.0 — lokalizace výchozích tlačítek dialogů.
+import { translateAbout as tr } from './about-i18n'
 export type DialogCloseReason = 'action' | 'backdrop' | 'escape' | 'close' | 'programmatic'
 export type DialogSize = 'small' | 'medium' | 'large'
 
@@ -46,6 +48,7 @@ class DialogService {
   private readonly stack: DialogController[] = []
   private keyListenerActive = false
 
+  /** Vytvoří dialog z options a vrátí DialogController; připojí DOM a události. */
   open(options: DialogOptions): DialogController {
     const previousFocus = document.activeElement instanceof HTMLElement
       ? document.activeElement
@@ -71,7 +74,7 @@ class DialogService {
     const closeButton = document.createElement('button')
     closeButton.type = 'button'
     closeButton.className = 'hc-shared-app-core-dialog__close'
-    closeButton.setAttribute('aria-label', options.closeLabel ?? 'Close')
+    closeButton.setAttribute('aria-label', options.closeLabel ?? tr('Close'))
     closeButton.textContent = '×'
     header.append(title, closeButton)
 
@@ -151,6 +154,7 @@ class DialogService {
     return controller
   }
 
+  /** Zobrazí potvrzení z options; Promise<boolean>; otevře a uzavře dialog. */
   confirm(options: ConfirmOptions): Promise<boolean> {
     return new Promise<boolean>((resolve) => {
       let decided = false
@@ -164,9 +168,9 @@ class DialogService {
         content: options.message,
         size: 'small',
         actions: [
-          { label: options.cancelLabel ?? 'Cancel', onClick: () => finish(false) },
+          { label: options.cancelLabel ?? tr('Cancel'), onClick: () => finish(false) },
           {
-            label: options.confirmLabel ?? 'Confirm',
+            label: options.confirmLabel ?? tr('Confirm'),
             variant: options.danger ? 'danger' : 'primary',
             onClick: () => finish(true),
           },

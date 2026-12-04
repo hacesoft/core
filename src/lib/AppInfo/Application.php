@@ -9,10 +9,12 @@ use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
+/** Identita a registrace Core. 2026-12-04 / 0.30.0: synchronizace verze s info.xml. */
 final class Application extends App implements IBootstrap {
     public const APP_ID = 'hc_shared_app_core';
     public const LEGACY_APP_ID = 'appcore';
-    public const VERSION = '0.20.9';
+    // 2026-12-04 / 0.30.2: version synchronization; API unchanged.
+    public const VERSION = '0.30.2';
     public const API_VERSION = 1;
     public const NEXTCLOUD_MIN = 35;
     public const NEXTCLOUD_MAX = 35;

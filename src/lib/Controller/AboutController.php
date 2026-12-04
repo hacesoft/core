@@ -19,6 +19,7 @@ use OCP\IURLGenerator;
 use OCP\IUserSession;
 
 /** 0.19.0 — Shared About metadata and policy API. Prefixes: a = array, i = integer, o = object, s = string. */
+// 2026-12-04 / 0.30.2 — logo testerky WebP na stejné bezpečné trase jako ostatní loga.
 final class AboutController extends Controller {
     public function __construct(
         IRequest $oRequest,
@@ -95,16 +96,16 @@ final class AboutController extends Controller {
             ],
             'testing' => [
                 'name' => 'Kytka',
-                'iconUrl' => $this->brandIcon('kytka'),
+                'iconUrl' => $this->oUrls->linkToRoute('hc_shared_app_core.about.logo', ['name' => 'kytka']),
             ],
         ];
     }
 
-    /** Serves the two packaged logos through the Nextcloud front controller. */
+    /** Vrátí schválené přibalené logo podle parametru name; jinak HTTP 404. Pouze čtení souboru, bez změny dat. */
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function logo(string $name): DataDisplayResponse {
-        $aLogos = ['core' => ['app.svg', 'image/svg+xml'], 'publisher' => ['hacesoft.gif', 'image/gif']];
+        $aLogos = ['core' => ['app.svg', 'image/svg+xml'], 'publisher' => ['hacesoft.gif', 'image/gif'], 'kytka' => ['logo_kytka.webp', 'image/webp']];
         if (!isset($aLogos[$name])) {
             return new DataDisplayResponse('', 404, ['Cache-Control' => 'no-store']);
         }
@@ -125,12 +126,6 @@ final class AboutController extends Controller {
         $oUser = $this->oSession->getUser();
         return $oUser !== null && preg_match('/^hc_[a-z0-9_]{1,61}$/D', $sAppId) === 1
             && $this->oApps->isEnabledForUser($sAppId, $oUser);
-    }
-
-    private function brandIcon(string $sName): ?string {
-        return $this->iconUrl(Application::APP_ID, $sName . '.svg')
-            ?? $this->iconUrl(Application::APP_ID, $sName . '.png')
-            ?? $this->iconUrl(Application::APP_ID, $sName . '.gif');
     }
 
     private function iconUrl(string $sAppId, string $sFile): ?string {

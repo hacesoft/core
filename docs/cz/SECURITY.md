@@ -20,3 +20,7 @@ Core používá vyhledávání spolupracovníků přímo z Nextcloudu a respektu
 Kontaktujte HaCeSoft prostřednictvím [oficiálních stránek](https://hacesoft.cz). Soukromě uveďte verzi Core a Nextcloudu, dotčenou část, dopad a případnou anonymizovanou diagnostiku. Přístupové tokeny, klíče, údaje účtů a funkční postup zneužití do veřejného issue nepatří.
 
 [Bezpečnostní pokyny Nextcloudu pro aplikace](https://docs.nextcloud.com/server/stable/developer_manual/prologue/security.html)
+
+### Kontrola závislostí před vydáním
+
+Od Core 0.30.1 vydávací skript provádí `npm ci --no-audit` a následně `npm audit --audit-level=high`. Nález HIGH nebo CRITICAL či nedostupnost auditního rozhraní zastaví sestavení. Nepoužívejte `npm audit fix --force` jako automatický vydávací krok. Nálezy posuďte a cíleně aktualizujte lockfile. Vývojová závislost `ws` je v lockfile nastavena na 8.23.1 kvůli [CVE-2026-140009](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).

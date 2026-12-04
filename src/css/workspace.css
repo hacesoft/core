@@ -276,3 +276,76 @@
   .hc-core-editor--rich .hc-core-editor__toolbar button,
   .hc-core-editor--rich .hc-core-editor__emoji-grid button { min-block-size: 44px; min-inline-size: 44px; }
 }
+
+
+/* 2026-12-04 / 0.20.10 – Přehledná nastavení a formuláře; pouze vzhled.
+ * Bez změny DOM, ukládání hodnot, API, oprávnění nebo výchozích nastavení. */
+.hc-shared-app-core-form {
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px 24px;
+}
+.hc-shared-app-core-form__field { min-inline-size: 0; }
+.hc-shared-app-core-form__field label { overflow-wrap: anywhere; }
+.hc-shared-app-core-form__field :is(input:not([type="checkbox"]), select) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+}
+.hc-shared-app-core-form__field--checkbox {
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: start;
+    gap: 5px 9px;
+}
+.hc-shared-app-core-form__field--checkbox input { margin: 2px 0 0; }
+.hc-shared-app-core-form__field--checkbox small { line-height: 1.4; }
+
+/* Opt-in: samostatné tematické sekce, včetně legendy fieldsetu. */
+.hc-shared-app-core-settings-layout { display: grid; gap: 16px; min-inline-size: 0; }
+.hc-shared-app-core-settings-section {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-large, 12px);
+    background: var(--color-main-background);
+}
+.hc-shared-app-core-settings-section > :is(h2,h3,legend) {
+    margin: 0 0 12px;
+    font-weight: 600;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+.hc-shared-app-core-settings-section > p { margin: 0 0 12px; color: var(--color-text-maxcontrast); }
+
+/* Mapy: poskytovatel a kapacita, životnost, přenosové limity; statistiky a údržba samostatně. */
+.hc-shared-app-core-map-cache-settings { container: hc-core-cache / inline-size; gap: 16px; }
+.hc-shared-app-core-map-cache-settings > p { margin: 0; color: var(--color-text-maxcontrast); line-height: 1.5; }
+.hc-shared-app-core-map-cache-settings__form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px 24px;
+}
+.hc-shared-app-core-map-cache-settings__form > p { grid-column: 1 / -1; margin: 0; }
+.hc-shared-app-core-map-cache-settings__form label { overflow-wrap: anywhere; }
+.hc-shared-app-core-map-cache-settings__form label span { min-block-size: 2.8em; align-content: end; }
+.hc-shared-app-core-map-cache-settings__form :is(input, select) { margin: 0; min-inline-size: 0; max-inline-size: 100%; }
+.hc-shared-app-core-map-cache-settings__form label:has(input:is([name="tileTtl"], [name="browserTtl"], [name="tileRpm"], [name="externalRpm"])) {
+    border-block-start: 1px solid var(--color-border);
+    padding-block-start: 12px;
+}
+.hc-shared-app-core-map-cache-settings__actions { padding-block-start: 8px; }
+.hc-shared-app-core-map-cache-settings__actions[hidden],
+.hc-shared-app-core-map-cache-settings__actions button[hidden] { display: none !important; }
+.hc-shared-app-core-map-cache-settings__statistics dl > div { min-inline-size: 0; }
+.hc-shared-app-core-map-cache-settings__statistics dt { overflow-wrap: anywhere; }
+@container hc-core-cache (max-width: 560px) {
+    .hc-shared-app-core-map-cache-settings__form,
+    .hc-shared-app-core-map-cache-settings__statistics dl { grid-template-columns: minmax(0, 1fr); }
+    .hc-shared-app-core-map-cache-settings__form label span { min-block-size: 0; }
+    .hc-shared-app-core-map-cache-settings__form label:has(input:is([name="browserTtl"], [name="externalRpm"])) { border-block-start: 0; padding-block-start: 0; }
+    .hc-shared-app-core-map-cache-settings__actions { align-items: stretch; flex-direction: column; }
+    .hc-shared-app-core-map-cache-settings__actions button { width: 100%; }
+}

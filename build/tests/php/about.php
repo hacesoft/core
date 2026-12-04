@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+// 2026-12-04 / 0.30.2 — bezpečná trasa WebP, původní bajty a kredity. Předpony: a = pole, b = bool, i = číslo, o = objekt, s = řetězec.
 // Isolated test doubles for the public Nextcloud services used by About.
 namespace OCP {
     interface IConfig {}
@@ -109,6 +110,12 @@ namespace {
     verify($oDetail->aData['publisher']['name'] === 'HaCeSOFT' && $oDetail->aData['testing']['name'] === 'Kytka', 'Brand and credit');
     verify($oAbout->logo('publisher')->aHeaders['Content-Type'] === 'image/gif', 'GIF served with correct MIME type');
     verify($oAbout->logo('core')->iStatus === 200, 'Core logo is available');
+    $oKytka = $oAbout->logo('kytka');
+    verify($oKytka->iStatus === 200 && $oKytka->aHeaders['Content-Type'] === 'image/webp', 'Tester logo MIME and status');
+    verify($oKytka->sData === file_get_contents($sSource . '/img/logo_kytka.webp'), 'Tester logo bytes are unchanged');
+    verify($oKytka->aHeaders['X-Content-Type-Options'] === 'nosniff', 'Tester logo MIME protection');
+    verify($oAbout->logo('../logo_kytka.webp')->iStatus === 404, 'Unlisted path denied');
+    verify($oDetail->aData['testing']['iconUrl'] === '/index.php/apps/hc_shared_app_core/api/v1/about/logos/kytka', 'Tester logo route');
     verify($oDetail->aData['publisher']['website'] === 'https://hacesoft.cz', 'Official site');
     verify($oDetail->aData['publisher']['iconUrl'] === '/index.php/apps/hc_shared_app_core/api/v1/about/logos/publisher', 'Packaged publisher logo');
     verify($oDetail->aHeaders['Cache-Control'] === 'no-store', 'Do not cache role-sensitive metadata');
@@ -124,6 +131,7 @@ namespace {
     verify($oLocked->iStatus === 403, 'Restricted application metadata is denied');
     verify(array_keys($oLocked->aData) === ['policy', 'publisher', 'testing'], 'Locked response contains only policy and shared credits');
     verify(!isset($oLocked->aData['publisher']['website']), 'Locked response excludes website');
+    verify($oLocked->aData['testing'] === $oDetail->aData['testing'], 'Locked About preserves tester logo');
     $oSession->sUid = 'admin';
     verify($oAbout->appPolicy('hc_stickynotes')->aData['visibility']['about'] === 'admin', 'Administrator reads the configured app visibility');
     verify($oAbout->details('hc_stickynotes')->iStatus === 200, 'Administrator always has access');

@@ -1,3 +1,5 @@
+// 2026-12-04 / 0.30.0 — lokalizace hlášení polohy, kódy chyb zůstávají stejné.
+import { translateMap as tr } from './map-i18n'
 /** Device-local location stream. No samples are persisted or sent to a server. */
 export interface LocationSample {
   readonly point: Readonly<{lat:number; lon:number}>
@@ -21,9 +23,10 @@ const distance=(a:LocationSample,b:LocationSample):number=>{
   const h=Math.sin(dy/2)**2+Math.cos(a.point.lat*rad)*Math.cos(b.point.lat*rad)*Math.sin(dx/2)**2
   return 6371000*2*Math.asin(Math.sqrt(Math.min(1,h)))
 }
+/** Sleduje polohu dle options, vrací LocationTracker. Používá geolokaci zařízení a callbacky, nic neukládá na server. */
 export function watchLocation(options:LocationOptions={}):LocationTracker {
   for(const key of ['timeoutMs','maximumAgeMs','minIntervalMs','minDistanceM'] as const){
-    const value=options[key];if(value!==undefined&&(!Number.isFinite(value)||value<0))throw new TypeError(key+' must be finite and non-negative')
+    const value=options[key];if(value!==undefined&&(!Number.isFinite(value)||value<0))throw new TypeError(tr('{field} must be finite and non-negative.', { field: key }))
   }
   let id:number|null=null,stopped=false,destroyed=false,last:LocationSample|null=null,lastAt=0
   const listeners=new Set<(sample:LocationSample)=>void>()
@@ -33,21 +36,21 @@ export function watchLocation(options:LocationOptions={}):LocationTracker {
   const fail=(code:LocationError['code'],message:string)=>{if(stopped)return;if(code==='permission_denied'||code==='unsupported')stop();options.onError?.({code,message})}
   if(options.signal?.aborted){stop();return tracker}
   options.signal?.addEventListener('abort',stop,{once:true})
-  if(!navigator.geolocation){queueMicrotask(()=>fail('unsupported','Geolocation is unavailable.'));return tracker}
+  if(!navigator.geolocation){queueMicrotask(()=>fail('unsupported',tr('Geolocation is unavailable.')));return tracker}
   try{
     id=navigator.geolocation.watchPosition(position=>{
       if(stopped)return
       const c=position.coords,lat=finite(c.latitude),lon=finite(c.longitude),timestamp=finite(position.timestamp)
-      if(lat===null||lon===null||timestamp===null||Math.abs(lat)>90||Math.abs(lon)>180){fail('position_unavailable','Invalid location sample.');return}
+      if(lat===null||lon===null||timestamp===null||Math.abs(lat)>90||Math.abs(lon)>180){fail('position_unavailable',tr('Invalid location sample.'));return}
       const sample:LocationSample=Object.freeze({point:Object.freeze({lat,lon}),accuracyM:finite(c.accuracy),altitudeM:finite(c.altitude),altitudeAccuracyM:finite(c.altitudeAccuracy),headingDeg:finite(c.heading),speedMps:finite(c.speed),timestamp})
       const now=performance.now()
       if(last&&(timestamp<=last.timestamp||now-lastAt<(options.minIntervalMs??0)||distance(last,sample)<(options.minDistanceM??0)))return
       last=sample;lastAt=now
       for(const fn of [...listeners]){if(stopped)break;try{fn(sample)}catch(error){console.error('[Core location] Subscriber failed',error)}}
-    },error=>fail(error.code===1?'permission_denied':error.code===3?'timeout':'position_unavailable',error.message),{enableHighAccuracy:options.enableHighAccuracy??true,timeout:options.timeoutMs??10000,maximumAge:options.maximumAgeMs??5000})
+    },error=>fail(error.code===1?'permission_denied':error.code===3?'timeout':'position_unavailable',tr(error.code===1?'Location permission denied.':error.code===3?'Location request timed out.':'Location is unavailable.')),{enableHighAccuracy:options.enableHighAccuracy??true,timeout:options.timeoutMs??10000,maximumAge:options.maximumAgeMs??5000})
     // Also handle test adapters that invoke callbacks synchronously during registration.
     if(stopped&&id!==null){navigator.geolocation.clearWatch(id);id=null}
-  }catch(error){fail('position_unavailable',error instanceof Error?error.message:String(error));stop()}
+  }catch(error){fail('position_unavailable',tr('Location is unavailable.'));stop()}
   return tracker
 }
 export interface FollowMap {

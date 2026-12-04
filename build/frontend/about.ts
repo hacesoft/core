@@ -1,10 +1,12 @@
 /// <reference types="vite/client" />
 // 0.19.0 — Shared About and application-owned visibility.
+// 2026-12-04 / 0.30.2 — původní logo testerky Kytky ve společné kartě About.
 // Prefixes: a = array, b = boolean, fn = function, i = number, o = object, s = string.
 import { translateAbout as tr } from './about-i18n'
 import { maps } from './maps'
 import sPublisherLogo from '../../src/img/hacesoft.gif?inline'
 import sCoreLogo from '../../src/img/app.svg?inline'
+import sTestingLogo from '../../src/img/logo_kytka.webp?inline'
 
 export interface ComponentInfo {
   id: string
@@ -252,6 +254,7 @@ const appendLink = (oTable: HTMLTableElement, sLabel: string, sText: string, sUr
   appendRow(oTable, sLabel, oLink)
 }
 
+/** Přidá společné kredity a loga do tabulky; vlastní kredit aplikace nenahrazuje logem Kytky. */
 const appendCredits = (oTable: HTMLTableElement, oCredits: AboutCredits, oTestingOverride?: ComponentInfo['testing']): void => {
   const oPublisher = createExternalLink(sPublisherRepositories)
   oPublisher.className = 'hc-shared-app-core-about__publisher-link'
@@ -262,7 +265,8 @@ const appendCredits = (oTable: HTMLTableElement, oCredits: AboutCredits, oTestin
   oHomepage.setAttribute('aria-label', oCredits.publisher.name + ' · ' + tr('Official website'))
   appendRow(oTable, tr('Publisher'), oPublisher, oCredits.publisher.iconUrl, sPublisherLogo, oHomepage)
   const oTesting = oTestingOverride ?? oCredits.testing
-  const oCredit = appendRow(oTable, tr('Testing'), oTesting.name, oTesting.iconUrl)
+  const oCredit = appendRow(oTable, tr('Testing'), oTesting.name, oTesting.iconUrl,
+    oTestingOverride ? undefined : sTestingLogo)
   if (!oTestingOverride) {
     const oInfo = document.createElement('details')
     const oSummary = document.createElement('summary')

@@ -73,3 +73,9 @@ Public modes are `none`, `solid`, `gradient` and `image` with a credential-free 
 
 ## Optimistic concurrency (0.18.4)
 The public `core.concurrency` service standardizes the client revision/409 workflow and conflict dialog. Atomic compare-and-swap remains the consuming app's server responsibility. Core unit tests cover revision payloads, 409 recognition and dialog choices; real multi-user behavior is qualified in each consuming app.
+
+## Themed settings (Core 0.20.10+)
+
+Use the `hc-shared-app-core-settings-layout` wrapper and `section` or `fieldset` elements with the `hc-shared-app-core-settings-section` class, a heading or legend, and application controls. Standard forms may use `core.forms.create`. The consuming app supplies localized labels. These classes are presentation-only: persistence and authorization remain unchanged. Do not add a global About visibility toggle to Core.
+
+Since Core 0.30.0, shared map controls, cache settings and user-facing map messages follow the Nextcloud account language (11 languages, English fallback). API codes and provider identifiers remain unchanged.

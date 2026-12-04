@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.30.2
+
+- Add the original Kytka testing logo to full and locked About cards, using the existing shared logo layout. Preserve custom application testing credits and API v1.
+
+## 0.30.1
+
+- Align the README catalog preview URLs with App Store metadata; preserve the published thumbnail and artwork.
+- Update the development-only WebSocket dependency `ws` to 8.23.1 (CVE-2026-140009) and require an explicit npm audit before release.
+- Preserve the Core API v1 and existing data.
+
+## 0.30.0
+
+- Localize shared map controls, cache settings, diagnostics, map and location errors in all eleven supported languages.
+- Fix reversed localized About heading and restricted-card message; localize default dialog labels.
+- Preserve the Core API v1 and existing data.
+
+## 0.20.10
+
+- Improve the shared form and map-cache settings layout, including narrow workspaces and hidden administrator actions. Add optional themed settings sections.
+- Complete App Store metadata in all eleven supported languages. Preserve the existing About contract and public developer resources.
+
 ## 0.20.9
 
 - Remove administrative controls from About. Each application can now set and refresh its own About visibility.

@@ -1,5 +1,7 @@
 # HC Shared App Core for Nextcloud
 
+Current version: **0.30.2**.
+
 **English** · [Česky](README_CZ.md)
 
 **HC Shared App Core** is the shared component for HaCeSoft applications on Nextcloud 35. It has no workspace of its own. Its app ID is `hc_shared_app_core`.
@@ -13,7 +15,7 @@
 
 ## Screenshot
 
-![HC Shared App Core catalog overview](https://raw.githubusercontent.com/hacesoft/core/v0.18.7/assets/appstore/core-cover.png)
+![HC Shared App Core catalog overview](https://raw.githubusercontent.com/hacesoft/core/v0.18.7/assets/appstore/core-cover-small.png)
 
 ## Getting started
 
@@ -29,6 +31,8 @@ Core is used by [FamilyTree](https://github.com/hacesoft/familytree), [Home Wiki
 - [Security and permissions](docs/en/SECURITY.md) · [About and visibility](doc/ABOUT.md)
 
 - [Rich editor integration](doc/EDITOR.md)
+
+- [Core API reference and themed settings](docs/en/CORE_REFERENCE.md)
 
 ## Project
 

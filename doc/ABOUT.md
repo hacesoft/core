@@ -28,7 +28,7 @@ oAboutButton.addEventListener('click', async () => {
 
 Bind every entry point, including settings tabs and overflow menus. If an entry becomes unavailable while selected, return to a visible tab in the host application. Bind optional technical links with `bindVisibility(oElement, 'technical')`. Check `AboutPolicy::permissions()` on the server before returning non-sensitive diagnostic data. A separate server-side administrator check is required for sensitive data, and this data should not appear in About. Keep ordinary user settings outside this policy.
 
-Core renders the publisher and default testing credit. A consuming app may register `testing: { name, iconUrl }` to supply its own approved credit. Core discovers packaged `src/img/hacesoft.svg`, `.png` or `.gif` and optionally `src/img/kytka.svg`, `.png` or `.gif`. Keep the Core icon in `src/img/app.svg`. Only same-origin icon URLs are rendered.
+Core renders the publisher and default testing credit. A consuming app may register `testing: { name, iconUrl }` to supply its own approved credit. Core bundles `src/img/hacesoft.gif`, `src/img/app.svg` and the original `src/img/logo_kytka.webp`. The default testing logo appears in both full and locked About cards in the same logo column and at the same display height as the other logos. Application-provided testing credits keep their own icon; external metadata image URLs are not accepted. The same-origin logo endpoint also serves the original assets.
 
 The default official website is `https://hacesoft.cz`. It can be changed centrally via the Core app-config key `about_website`. A registered `website` or a non-GitHub address in the application's metadata overrides it for an individual app. Missing links or images are omitted.
 

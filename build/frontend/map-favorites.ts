@@ -1,3 +1,5 @@
+// 2026-12-04 / 0.30.0 — lokalizace chyb mapových oblíbených míst. Prefixy: s = řetězec, o = objekt, f = funkce, b = boolean.
+import { translateMapError, translateMap as tr } from './map-i18n'
 import type { MapPoint } from './maps'
 
 export interface MapFavorite extends MapPoint {
@@ -26,10 +28,11 @@ const fHeaders = (bJson = false): Record<string, string> => {
   if (oWindow.OC?.requestToken) oHeaders.requesttoken = oWindow.OC.requestToken
   return oHeaders
 }
+/** Zpracuje požadavek sUrl a volitelný oInit; vrací Promise s JSON. Síťové volání, lokalizované chyby. */
 const fRequest = async (sUrl: string, oInit: RequestInit = {}): Promise<any> => {
-  const oResponse = await fetch(sUrl, { credentials: 'same-origin', cache: 'no-store', ...oInit })
-  const oPayload = await oResponse.json()
-  if (!oResponse.ok) throw new Error(oPayload.error ?? 'Map favorites request failed.')
+  const oResponse = await fetch(sUrl, { credentials: 'same-origin', cache: 'no-store', ...oInit }).catch((oError: unknown) => { if (oError instanceof DOMException && oError.name === 'AbortError') throw oError; throw new Error(tr('Map favorites request failed.')) })
+  const oPayload = await oResponse.json().catch(() => { throw new Error(tr('Map favorites request failed.')) })
+  if (!oResponse.ok) throw new Error(translateMapError(oPayload?.error, 'Map favorites request failed.'))
   return oPayload
 }
 
