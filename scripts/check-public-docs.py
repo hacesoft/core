@@ -5,7 +5,8 @@ from zipfile import ZipFile
 import sys
 root = Path(__file__).resolve().parents[1]
 docs = root / "docs"
-topics = {'API', 'INSTALLATION', 'DEVELOPMENT', 'README', 'TROUBLESHOOTING', 'BACKGROUND_JOBS', 'SERVICES', 'CONCURRENCY', 'SECURITY', 'CORE_REFERENCE'}
+# 2026-12-12 / 0.31.6: doplněna veřejná dokumentace Tracks v obou jazycích.
+topics = {'API', 'INSTALLATION', 'DEVELOPMENT', 'README', 'TROUBLESHOOTING', 'BACKGROUND_JOBS', 'SERVICES', 'CONCURRENCY', 'SECURITY', 'CORE_REFERENCE', 'TRACKS'}
 expected = {docs / lang / f"{t}.md" for lang in ("cz", "en") for t in topics}
 actual = set(docs.rglob("*.md"))
 if actual != expected:
@@ -19,4 +20,4 @@ for topic in sorted(topics):
         for restricted in ("/volume1/", "publisher-tests", "NAS_NC35", "QUALIFICATION_NC35", "PRVNI_INSTALACE_APPSTORE", "FIRST_APPSTORE_INSTALL"):
             if restricted.casefold() in content.casefold():
                 raise SystemExit(f"FAIL: owner-only instructions in {file}: {restricted}")
-print("PASS: 20 public documents, language links and owner-only content screening")
+print(f"PASS: {len(expected)} public documents, language links and owner-only content screening")

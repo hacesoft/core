@@ -143,6 +143,66 @@ final class MapService {
         }
     }
 
+    /** 2026-12-06 / 0.31.6: výškový model Mapy.com. Předpony: a pole, s řetězec,
+     * n číslo, o objekt. Vstup: 1–128 dvojic [lat, lon], identita účtu.
+     * Výstup: výšky v metrech ve stejném pořadí; neúplná odpověď je chyba.
+     * I/O pouze na pevně určený HTTPS endpoint; klíč zůstává na serveru. */
+    public function elevation(array $aPositions, string $sUid): array {
+        $aPositions = self::validateElevationPositions($aPositions);
+        $sKey = $this->activeKey('mapy');
+        if (!$this->isProviderEnabled('mapy') || $sKey === null) {
+            throw new MapRequestException('elevation_unavailable', 503, 5);
+        }
+        $this->consumeRate('elevation-account', 80, $sUid);
+        $this->consumeRate('elevation', 300);
+        $this->consumeRate('external', (int)$this->config->getAppValue(Application::APP_ID, 'maps:external-rpm', (string)self::DEFAULT_EXTERNAL_REQUESTS_PER_MINUTE));
+        $aPairs = array_map(static fn(array $aPoint): string => number_format($aPoint[1], 7, '.', '') . ',' . number_format($aPoint[0], 7, '.', ''), $aPositions);
+        try {
+            $oResponse = $this->clientService->newClient()->get('https://api.mapy.com/v1/elevation?positions=' . rawurlencode(implode(';', $aPairs)), [
+                'timeout' => 12, 'connect_timeout' => 5, 'read_timeout' => 5, 'stream' => true,
+                'allow_redirects' => false, 'http_errors' => false,
+                'headers' => ['Accept' => 'application/json', 'X-Mapy-Api-Key' => $sKey],
+            ]);
+            $nStatus = $oResponse->getStatusCode();
+            $sBody = $this->readTileBody($oResponse, $nStatus === 200);
+            if ($nStatus === 429) throw new MapRequestException('elevation_rate_limit', 429, 60);
+            if ($nStatus !== 200 || strlen($sBody) > 65536) throw new \RuntimeException('Invalid elevation response');
+            return self::validateElevationResult($aPositions, json_decode($sBody, true, 16, JSON_THROW_ON_ERROR));
+        } catch (MapRequestException $oError) {
+            throw $oError;
+        } catch (\Throwable) {
+            throw new MapRequestException('elevation_unavailable', 503, 5);
+        }
+    }
+
+    /** 2026-12-06 / 0.31.6: kontrola počtu, typu a rozsahu souřadnic; bez I/O. */
+    public static function validateElevationPositions(array $aPositions): array {
+        if (!array_is_list($aPositions) || count($aPositions) < 1 || count($aPositions) > 128) throw new \InvalidArgumentException('Invalid elevation positions');
+        foreach ($aPositions as $aPoint) {
+            if (!is_array($aPoint) || !array_is_list($aPoint) || count($aPoint) !== 2) throw new \InvalidArgumentException('Invalid elevation positions');
+            foreach ($aPoint as $nIndex => $nValue) {
+                if ((!is_int($nValue) && !is_float($nValue)) || !is_finite((float)$nValue) || abs($nValue) > ($nIndex === 0 ? 90 : 180)) throw new \InvalidArgumentException('Invalid elevation positions');
+            }
+        }
+        return $aPositions;
+    }
+
+    /** 2026-12-06 / 0.31.6: ověří úplnost, pořadí a rozsah výšek; bez I/O.
+     * Sentinel poskytovatele -100000 ani jiné neplatné hodnoty nejsou výškou. */
+    public static function validateElevationResult(array $aPositions, mixed $oData): array {
+        $aItems = is_array($oData) ? ($oData['items'] ?? null) : null;
+        if (!is_array($aItems) || !array_is_list($aItems) || count($aItems) !== count($aPositions)) throw new \RuntimeException('Incomplete elevation response');
+        $aHeights = [];
+        foreach ($aItems as $nIndex => $oItem) {
+            $nHeight = $oItem['elevation'] ?? null;
+            $nLat = $oItem['position']['lat'] ?? null;
+            $nLon = $oItem['position']['lon'] ?? null;
+            if ((!is_int($nHeight) && !is_float($nHeight)) || !is_finite((float)$nHeight) || $nHeight < -12000 || $nHeight > 10000 || !is_numeric($nLat) || !is_numeric($nLon) || !is_finite((float)$nLat) || !is_finite((float)$nLon) || abs((float)$nLat - $aPositions[$nIndex][0]) > 0.000001 || abs((float)$nLon - $aPositions[$nIndex][1]) > 0.000001) throw new \RuntimeException('Invalid elevation response');
+            $aHeights[] = $nHeight;
+        }
+        return $aHeights;
+    }
+
     /** Read at most the supported image size from Nextcloud's streamed HTTP response. */
     private function readTileBody(IResponse $oResponse, bool $bRead): string {
         $xStream = $oResponse->getBody();

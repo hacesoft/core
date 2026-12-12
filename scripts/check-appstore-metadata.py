@@ -7,10 +7,18 @@ info=ET.parse(root/'src/appinfo/info.xml').getroot()
 assert info.findtext('id')=='hc_shared_app_core'
 # 2026-12-04 / 0.20.10 — úplnost jazyků a konzistence verze.
 import re
+import json
 s_version = info.findtext('version')
 assert re.fullmatch(r'\d+\.\d+\.\d+', s_version)
 assert f"VERSION = '{s_version}'" in (root/'src/lib/AppInfo/Application.php').read_text()
 assert f"CORE_VERSION = '{s_version}'" in (root/'build/frontend/version.ts').read_text()
+# 2026-12-12 / 0.31.6: synchronizace NPM metadat s autoritativním info.xml.
+# Předpony: o = objekt, s = řetězec.
+o_package = json.loads((root/'build/package.json').read_text())
+o_lock = json.loads((root/'build/package-lock.json').read_text())
+assert o_package.get('version') == s_version, 'package.json version differs from info.xml'
+assert o_lock.get('version') == s_version, 'package-lock.json version differs from info.xml'
+assert o_lock.get('packages', {}).get('', {}).get('version') == s_version, 'package-lock.json root version differs from info.xml'
 a_languages = {'en','cs','de','es','fr','it','nl','pl','pt','sk','uk'}
 for s_tag in ('name','summary','description'):
     a_nodes = info.findall(s_tag)

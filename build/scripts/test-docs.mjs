@@ -1,7 +1,8 @@
+// 2026-12-12 / 0.31.6: kontrola překladu dokumentace Tracks.
 import { access, readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const root = new URL('../../', import.meta.url)
-const topics = ['README', 'INSTALLATION', 'DEVELOPMENT', 'API', 'TROUBLESHOOTING', 'CORE_REFERENCE', 'SERVICES', 'BACKGROUND_JOBS', 'CONCURRENCY', 'SECURITY']
+const topics = ['README', 'INSTALLATION', 'DEVELOPMENT', 'API', 'TROUBLESHOOTING', 'CORE_REFERENCE', 'SERVICES', 'BACKGROUND_JOBS', 'CONCURRENCY', 'SECURITY', 'TRACKS']
 for (const topic of topics) for (const [lang, other] of [['cz', 'en'], ['en', 'cz']]) {
  const file = `docs/${lang}/${topic}.md`
  const body = await readFile(new URL(file, root), 'utf8')

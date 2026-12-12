@@ -1,6 +1,6 @@
 # HC Shared App Core pro Nextcloud
 
-Aktuální verze: **0.30.2**.
+Aktuální verze: **0.31.3**.
 
 **Česky** · [English](README.md)
 
@@ -37,3 +37,8 @@ Core využívá [Rodokmen](https://github.com/hacesoft/familytree), [Home Wiki](
 ## Projekt
 
 [Katalog aplikací Nextcloud](https://apps.nextcloud.com/apps/hc_shared_app_core) · [Historie změn](CHANGELOG.cs.md) · [Nahlásit chybu](https://github.com/hacesoft/core/issues) · [HaCeSoft](https://hacesoft.cz) · [Licence AGPL-3.0-or-later](LICENSE)
+
+[GPX/FIT API](docs/cz/TRACKS.md) — vlastní dekodéry GPX a FIT, statistiky po segmentech a vzorkování.
+
+
+Volitelná korekce výšky podle modelu Mapy.com je popsána v [dokumentaci GPS tras](docs/cz/TRACKS.md).

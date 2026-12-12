@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.31.6 (2026-12-06)
+
+- Optional Mapy.com terrain elevation correction; explicit opt-in, unchanged original data, bounded batches and safe fallback on failure.
+
+- Fixed built Core identity and consumer startup checks; expected version from NPM metadata verified against info.xml, identity regression test and elevation correction API check (2026-12-12).
+
+- Added bilingual Tracks documentation validation and links between translations.
+
+## 0.31.5 (2026-12-06)
+
+- Independent FIT telemetry, native sensor statistics and timer interruption boundary flags.
+
+## 0.31.4 (2026-12-06)
+
+- Native summary of one validated FIT session: date, timer time, distance, ascent/descent and calories. GPS analysis and existing API remain unchanged.
+
+## 0.31.3 (2026-12-06)
+
+- Bounded local ZIP import of GPX/FIT via `tracks.archiveFiles(blob)`, CRC32 validation, no filesystem writes.
+
+## 0.31.2 (2026-12-06)
+
+- Bounded recovery of unfinished FIT files with valid header CRC; payload integrity unverified; original preserved.
+
+
+## 0.31.1 (2026-12-06)
+
+- Independent FIT decoder and extension-based GPX/FIT dispatch; native sensor fields. Existing GPX API retained.
+
+## 0.31.0 (2026-12-06)
+
+- Add independent GPX parsing and segment-aware track analysis as an additive `Core.tracks` API. No new dependencies or database changes.
+
+
 ## 0.30.2
 
 - Add the original Kytka testing logo to full and locked About cards, using the existing shared logo layout. Preserve custom application testing credits and API v1.

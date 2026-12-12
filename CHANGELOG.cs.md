@@ -1,5 +1,39 @@
 # Historie změn
 
+## 0.31.6 (2026-12-06)
+
+- Volitelná korekce výšky modelem Mapy.com; výslovný souhlas, původní data zachována, omezené dávky a bezpečný návrat při chybě.
+
+- Opravena kontrola identity sestaveného Core a startu konzumenta; očekávaná verze z NPM metadat ověřených proti info.xml, regresní test identity a kontrola API korekce výšky (2026-12-12).
+
+- Doplněna kontrola dvojjazyčné dokumentace Tracks a odkazy mezi překlady.
+
+## 0.31.5 (2026-12-06)
+
+- Samostatná časová řada FIT, nativní statistiky snímačů a příznaky hranic pauz časovače.
+
+## 0.31.4 (2026-12-06)
+
+- Nativní souhrn jedné validní FIT session: datum, doba časovače, vzdálenost, převýšení a kalorie. Původní GPS statistiky a API beze změny.
+
+## 0.31.3 (2026-12-06)
+
+- Omezený lokální ZIP import GPX/FIT přes `tracks.archiveFiles(blob)`, kontrola CRC32, bez zápisu na disk.
+
+## 0.31.2 (2026-12-06)
+
+- Omezená obnova nedokončeného FIT s platným CRC hlavičky, bez ověření datového CRC; originál zachován.
+
+
+## 0.31.1 (2026-12-06)
+
+- Vlastní FIT dekodér a automatický výběr GPX/FIT podle přípony; dostupné údaje ze snímačů. Dosavadní GPX API zachováno.
+
+## 0.31.0 (2026-12-06)
+
+- Přidáno vlastní zpracování GPX a analýza po segmentech jako doplňkové API `Core.tracks`. Bez nových závislostí a změny DB.
+
+
 ## 0.30.2
 
 - Přidat původní logo testerky Kytky do plné i omezené karty O aplikaci se společným stylem log. Zachovat vlastní kredity aplikací a API v1.

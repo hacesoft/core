@@ -1,11 +1,11 @@
 {
   "name": "hc-shared-app-core",
-  "version": "0.30.2",
+  "version": "0.31.6",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build && vite build --config vite.rich.config.ts && node scripts/runtime-notices.mjs && node scripts/test-release-policy.mjs && node scripts/test-bundle.mjs && vite build --config examples/empty-app/vite.config.ts && node scripts/test-reference.mjs && node scripts/test-startup.mjs",
-    "check": "tsc --noEmit && tsc --noEmit -p examples/empty-app/tsconfig.json && vitest run && node scripts/test-docs.mjs && node scripts/test-nc-range.mjs",
+    "check": "tsc --noEmit && tsc --noEmit -p examples/empty-app/tsconfig.json && vitest run && node --test scripts/test-core-identity.mjs && node scripts/test-docs.mjs && node scripts/test-nc-range.mjs",
     "test": "vitest",
     "watch": "vite build --watch",
     "check:php": "php tests/php/cache.php",

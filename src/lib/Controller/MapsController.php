@@ -82,6 +82,22 @@ final class MapsController extends Controller {
         return $oResponse;
     }
 
+    /** 2026-12-06 / 0.31.6: autentizované výšky, POST s CSRF; a pole, o objekt, s řetězec. */
+    #[NoAdminRequired]
+    public function elevation(array $positions = []): JSONResponse {
+        $sUid = $this->requireUser();
+        try {
+            $oResponse = new JSONResponse(['heights' => $this->maps->elevation($positions, $sUid), 'provider' => 'mapy']);
+        } catch (\InvalidArgumentException) {
+            $oResponse = new JSONResponse(['error' => 'Invalid elevation positions'], 400);
+        } catch (MapRequestException $oError) {
+            $oResponse = new JSONResponse(['error' => $oError->reason], $oError->httpStatus);
+            $oResponse->addHeader('Retry-After', (string)$oError->retryAfter);
+        }
+        $oResponse->addHeader('Cache-Control', 'no-store');
+        return $oResponse;
+    }
+
     public function offerKey(string $provider, string $sourceApp, string $key, bool $activate = true): JSONResponse {
         $this->requireAdmin();
         try { return new JSONResponse($this->maps->offerKey($provider, $sourceApp, trim($key), $activate)); }

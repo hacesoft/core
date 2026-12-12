@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 RUNTIME_ROOTS = {"appinfo", "css", "img", "js", "l10n", "lib", "LICENSE", "CHANGELOG.md", "CHANGELOG.cs.md"}
 DENY_PARTS = {".git", ".github", "node_modules", "tests", "test", "docs", "build", "scripts", "vendor", "__pycache__", ".env", ".npmrc"}
 DENY_ENDINGS = (".map", ".pem", ".key", ".p12", ".pfx", ".env", ".log", ".ts", ".tsx")
+# 2026-12-12 / 0.31.6: veřejný seznam zahrnuje dokumentaci Tracks.
 PRIVATE_ENDINGS = (".pem", ".key", ".p12", ".pfx", ".pyc")
 
 def verify(path: Path, root: str, runtime: bool) -> None:
@@ -44,10 +45,10 @@ def verify(path: Path, root: str, runtime: bool) -> None:
             raise ValueError("Unsupported or undeclared Nextcloud compatibility")
         if not runtime:
             docnames = {n[len(root)+1:] for n in names if n.startswith(root + "/docs/")}
-            wanted = {f"docs/{lang}/{topic}.md" for lang in ("cz", "en") for topic in ('README', 'INSTALLATION', 'DEVELOPMENT', 'API', 'TROUBLESHOOTING', 'CORE_REFERENCE', 'SERVICES', 'BACKGROUND_JOBS', 'CONCURRENCY', 'SECURITY')}
+            wanted = {f"docs/{lang}/{topic}.md" for lang in ("cz", "en") for topic in ('README', 'INSTALLATION', 'DEVELOPMENT', 'API', 'TROUBLESHOOTING', 'CORE_REFERENCE', 'SERVICES', 'BACKGROUND_JOBS', 'CONCURRENCY', 'SECURITY', 'TRACKS')}
             if docnames != wanted:
                 raise ValueError(f"Public docs mismatch: missing={sorted(wanted-docnames)}, extras={sorted(docnames-wanted)}")
-            for topic in ('README', 'INSTALLATION', 'DEVELOPMENT', 'API', 'TROUBLESHOOTING', 'CORE_REFERENCE', 'SERVICES', 'BACKGROUND_JOBS', 'CONCURRENCY', 'SECURITY'):
+            for topic in ('README', 'INSTALLATION', 'DEVELOPMENT', 'API', 'TROUBLESHOOTING', 'CORE_REFERENCE', 'SERVICES', 'BACKGROUND_JOBS', 'CONCURRENCY', 'SECURITY', 'TRACKS'):
                 for lang, other in (("cz", "en"), ("en", "cz")):
                     data = z.read(f"{root}/docs/{lang}/{topic}.md").decode("utf-8")
                     if f"../{other}/{topic}.md" not in data:

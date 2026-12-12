@@ -1,6 +1,6 @@
 # HC Shared App Core for Nextcloud
 
-Current version: **0.30.2**.
+Current version: **0.31.3**.
 
 **English** · [Česky](README_CZ.md)
 
@@ -37,3 +37,8 @@ Core is used by [FamilyTree](https://github.com/hacesoft/familytree), [Home Wiki
 ## Project
 
 [Nextcloud App Store](https://apps.nextcloud.com/apps/hc_shared_app_core) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/hacesoft/core/issues) · [HaCeSoft](https://hacesoft.cz) · [AGPL-3.0-or-later](LICENSE)
+
+[GPX/FIT API](docs/en/TRACKS.md) — independent GPX and FIT parsers, segment-aware statistics and sampling.
+
+
+Optional Mapy.com terrain elevation correction is described in the [track documentation](docs/en/TRACKS.md).

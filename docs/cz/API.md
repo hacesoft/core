@@ -11,3 +11,7 @@ Veřejným vstupem do frontendových služeb je `window.HcSharedAppCore`. Konkr�
 - `concurrency`: podpora revizí a zpracování konfliktu HTTP 409; atomický zápis musí implementovat backend hostitelské aplikace.
 
 Další aplikace musí oddělit oprávnění jednotlivých uživatelů, ošetřit vstupy a nepředpokládat přístup k datům jiných aplikací.
+
+## GPS trasy
+
+Viz [GPX API](TRACKS.md) od Core 0.31.0.

@@ -53,6 +53,8 @@ return [
         ['name' => 'lists#shares', 'url' => '/api/v1/lists/{namespace}/{id}/shares', 'verb' => 'GET'],
         ['name' => 'lists#setShare', 'url' => '/api/v1/lists/{namespace}/{id}/shares', 'verb' => 'PUT'],
         ['name' => 'lists#removeShare', 'url' => '/api/v1/lists/{namespace}/{id}/shares/{type}/{target}', 'verb' => 'DELETE'],
+        // 0.31.6: authenticated elevation lookup.
+        ['name' => 'maps#elevation', 'url' => '/api/v1/maps/elevation', 'verb' => 'POST'],
         ['name' => 'maps#providers', 'url' => '/api/v1/maps/providers', 'verb' => 'GET'],
         ['name' => 'maps#tile', 'url' => '/api/v1/maps/tile/{provider}/{mapset}/{tileSize}/{z}/{x}/{y}', 'verb' => 'GET'],
         ['name' => 'maps#runtime', 'url' => '/api/v1/maps/runtime', 'verb' => 'GET'],

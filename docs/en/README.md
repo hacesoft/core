@@ -15,3 +15,4 @@
 - [Concurrent edits and conflicts](CONCURRENCY.md)
 
 - [Security and access control](SECURITY.md)
+- [GPX/FIT tracks and elevation correction](TRACKS.md)

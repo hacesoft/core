@@ -1,3 +1,4 @@
+/** 2026-12-06 / 0.31.0: veřejné rozhraní tracks; stávající API beze změny. */
 import { Config } from './config'
 import { EventBus } from './event-bus'
 import { createLogger } from './logger'
@@ -16,11 +17,12 @@ import { mapFavorites } from './map-favorites'
 import { editor } from './editor'
 import { lists } from './lists'
 import { background } from './background'
+import { tracks } from './tracks'
 import { concurrency } from './concurrency'
 
 const mapsApi = Object.freeze({ ...maps, favorites: mapFavorites })
 
-export { Config, EventBus, createLogger, API_VERSION, CORE_VERSION, isVersionAtLeast, workspace, dialogs, notifications, toolbar, forms, settings, picker, layout, about, updates, mapsApi as maps, editor, lists, background, concurrency }
+export { Config, EventBus, createLogger, API_VERSION, CORE_VERSION, isVersionAtLeast, workspace, dialogs, notifications, toolbar, forms, settings, picker, layout, about, updates, mapsApi as maps, editor, lists, background, concurrency, tracks }
 
 export interface HcSharedAppCoreApi {
   readonly version: string
@@ -42,6 +44,7 @@ export interface HcSharedAppCoreApi {
   readonly editor: typeof editor
   readonly lists: typeof lists
   readonly background: typeof background
+  readonly tracks: typeof tracks
   readonly concurrency: typeof concurrency
   assertCompatible(minimumVersion: string): void
 }
@@ -67,6 +70,7 @@ const api: HcSharedAppCoreApi = Object.freeze({
   lists,
   background,
   concurrency,
+  tracks,
   assertCompatible(minimumVersion: string): void {
     if (!isVersionAtLeast(CORE_VERSION, minimumVersion)) {
       throw new Error(

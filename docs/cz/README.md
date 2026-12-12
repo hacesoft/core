@@ -15,3 +15,4 @@
 - [Souběžné úpravy a konflikty](CONCURRENCY.md)
 
 - [Bezpečnost a oprávnění](SECURITY.md)
+- [Trasy GPX/FIT a korekce nadmořské výšky](TRACKS.md)
