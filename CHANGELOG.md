@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.7 (2026-12-16)
+
+- Authenticated Mapy.com route preview with the existing server-side key and request limits.
+
 ## 0.31.6 (2026-12-06)
 
 - Optional Mapy.com terrain elevation correction; explicit opt-in, unchanged original data, bounded batches and safe fallback on failure.

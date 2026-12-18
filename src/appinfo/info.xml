@@ -248,7 +248,7 @@ Core є залежністю інших застосунків і не має в
 
 [Core](https://github.com/hacesoft/core) · [API](https://github.com/hacesoft/core/blob/main/docs/en/SERVICES.md) · [Playground](https://github.com/hacesoft/Playground) (GitHub)
 ]]></description>
-    <version>0.31.6</version>
+    <version>0.31.7</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Pavel Procházka</author>
     <namespace>HcSharedAppCore</namespace>

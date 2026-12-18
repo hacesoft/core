@@ -17,7 +17,7 @@ final class Application extends App implements IBootstrap {
     // 2026-12-06 / 0.31.2: additive tracks API; API version 1.
     // 2026-12-06 / 0.31.6: terrain elevation correction; API version 1.
     // 2026-12-06 / 0.31.5: FIT session summary; API version 1.
-    public const VERSION = '0.31.6';
+    public const VERSION = '0.31.7';
     public const API_VERSION = 1;
     public const NEXTCLOUD_MIN = 35;
     public const NEXTCLOUD_MAX = 35;

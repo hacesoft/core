@@ -1,4 +1,5 @@
 <?php
+/* 2026-12-16 / 0.31.7: plánování trasy přes Mapy.com. Předpony o objekt, a pole, s text, n číslo, m smíšený typ, b příznak. */
 
 declare(strict_types=1);
 
@@ -201,6 +202,92 @@ final class MapService {
             $aHeights[] = $nHeight;
         }
         return $aHeights;
+    }
+
+    //** -------------------------------------------------------------------
+    /** Pro body [lat, lon], způsob dopravy a účet vyžádá geometrii trasy z Mapy.com.
+     * Vrátí souřadnice, délku v metrech a dobu v sekundách. Požadavek může čerpat kredity;
+     * použije stávající serverový klíč a omezení požadavků.
+     */
+    public function route(array $aPositions, string $sMode, string $sUid): array {
+        if (count($aPositions) < 2 || count($aPositions) > 17) {
+            throw new \InvalidArgumentException('Invalid route positions');
+        }
+        $aPositions = self::validateElevationPositions($aPositions);
+        $sType = match ($sMode) {
+            'walking' => 'foot_hiking',
+            'bicycling' => 'bike_road',
+            'driving' => 'car_fast',
+            default => throw new \InvalidArgumentException('Invalid travel mode'),
+        };
+        $sKey = $this->activeKey('mapy');
+        if (!$this->isProviderEnabled('mapy') || $sKey === null) {
+            throw new MapRequestException('routing_unavailable', 503, 5);
+        }
+        $this->consumeRate('routing-account', 10, $sUid);
+        $this->consumeRate('routing', 60);
+        $this->consumeRate('external', (int)$this->config->getAppValue(Application::APP_ID, 'maps:external-rpm', (string)self::DEFAULT_EXTERNAL_REQUESTS_PER_MINUTE));
+        $aPairs = array_map(static fn(array $aPoint): string =>
+            number_format($aPoint[1], 7, '.', '') . ',' . number_format($aPoint[0], 7, '.', ''), $aPositions);
+        $aQuery = [
+            'start' => $aPairs[0],
+            'end' => $aPairs[count($aPairs)-1],
+            'routeType' => $sType,
+            'format' => 'geojson',
+        ];
+        if (count($aPairs) > 2) {
+            $aQuery['waypoints'] = implode(';', array_slice($aPairs, 1, -1));
+        }
+        try {
+            $oResponse = $this->clientService->newClient()->get('https://api.mapy.com/v1/routing/route?' . http_build_query($aQuery, '', '&', PHP_QUERY_RFC3986), [
+                'timeout' => 15, 'connect_timeout' => 5, 'read_timeout' => 5, 'stream' => true,
+                'allow_redirects' => false, 'http_errors' => false,
+                'headers' => ['Accept' => 'application/json', 'X-Mapy-Api-Key' => $sKey],
+            ]);
+            $nStatus = $oResponse->getStatusCode();
+            $sBody = $this->readTileBody($oResponse, $nStatus === 200);
+            if ($nStatus === 429) throw new MapRequestException('routing_rate_limit', 429, 60);
+            if ($nStatus === 404 || $nStatus === 422) throw new MapRequestException('route_not_found', 422, 0);
+            if ($nStatus !== 200) throw new \RuntimeException('Route response failed');
+            return self::validateRouteResult(json_decode($sBody, true, 16, JSON_THROW_ON_ERROR));
+        } catch (MapRequestException $oError) {
+            throw $oError;
+        } catch (\Throwable) {
+            throw new MapRequestException('routing_unavailable', 503, 5);
+        }
+    }
+
+    //** -------------------------------------------------------------------
+    /** Z odpovědi Mapy.com ověří LineString, rozsah souřadnic a souhrn, vrátí vlastní formát.
+     * Nekopíruje další pole poskytovatele ani nemění stav služby.
+     */
+    public static function validateRouteResult(mixed $mData): array {
+        if (!is_array($mData)) throw new \RuntimeException('Invalid route response');
+        $oFeature = $mData['geometry'] ?? null;
+        $oLine = $oFeature['geometry'] ?? null;
+        $aCoordinates = $oLine['coordinates'] ?? null;
+        if (($oFeature['type'] ?? null) !== 'Feature' || ($oLine['type'] ?? null) !== 'LineString'
+            || !is_array($aCoordinates) || !array_is_list($aCoordinates)
+            || count($aCoordinates) < 2 || count($aCoordinates) > 100000) {
+            throw new \RuntimeException('Invalid route geometry');
+        }
+        $aPoints = [];
+        foreach ($aCoordinates as $aPoint) {
+            if (!is_array($aPoint) || !array_is_list($aPoint) || count($aPoint) !== 2
+                || (!is_int($aPoint[0]) && !is_float($aPoint[0])) || (!is_int($aPoint[1]) && !is_float($aPoint[1]))
+                || !is_finite((float)$aPoint[0]) || !is_finite((float)$aPoint[1])
+                || abs($aPoint[0]) > 180 || abs($aPoint[1]) > 90) {
+                throw new \RuntimeException('Invalid route coordinates');
+            }
+            $aPoints[] = ['lat' => $aPoint[1], 'lon' => $aPoint[0]];
+        }
+        foreach (['length', 'duration'] as $sField) {
+            $nValue = $mData[$sField] ?? null;
+            if ((!is_int($nValue) && !is_float($nValue)) || !is_finite((float)$nValue) || $nValue < 0) {
+                throw new \RuntimeException('Invalid route summary');
+            }
+        }
+        return ['points' => $aPoints, 'length' => $mData['length'], 'duration' => $mData['duration']];
     }
 
     /** Read at most the supported image size from Nextcloud's streamed HTTP response. */

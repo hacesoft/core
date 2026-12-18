@@ -4,7 +4,7 @@
     // 2026-12-06 / 0.31.2: additive tracks API; API version 1.
     // 2026-12-06 / 0.31.6: terrain elevation correction; API version 1.
     // 2026-12-06 / 0.31.5: FIT session summary; API version 1.
-export const CORE_VERSION = '0.31.6'
+export const CORE_VERSION = '0.31.7'
 export const API_VERSION = 1
 
 // Same SemVer precedence as bootstrap; malformed public input throws.

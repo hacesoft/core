@@ -1,4 +1,5 @@
 <?php
+/* 2026-12-16 / 0.31.7: plánování trasy přes Mapy.com. Předpony o objekt, a pole, s text, n číslo, m smíšený typ, b příznak. */
 
 declare(strict_types=1);
 
@@ -54,6 +55,7 @@ return [
         ['name' => 'lists#setShare', 'url' => '/api/v1/lists/{namespace}/{id}/shares', 'verb' => 'PUT'],
         ['name' => 'lists#removeShare', 'url' => '/api/v1/lists/{namespace}/{id}/shares/{type}/{target}', 'verb' => 'DELETE'],
         // 0.31.6: authenticated elevation lookup.
+        ['name' => 'maps#route', 'url' => '/api/v1/maps/route', 'verb' => 'POST'],
         ['name' => 'maps#elevation', 'url' => '/api/v1/maps/elevation', 'verb' => 'POST'],
         ['name' => 'maps#providers', 'url' => '/api/v1/maps/providers', 'verb' => 'GET'],
         ['name' => 'maps#tile', 'url' => '/api/v1/maps/tile/{provider}/{mapset}/{tileSize}/{z}/{x}/{y}', 'verb' => 'GET'],

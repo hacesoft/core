@@ -1,4 +1,5 @@
 <?php
+/* 2026-12-16 / 0.31.7: plánování trasy přes Mapy.com. Předpony o objekt, a pole, s text, n číslo, m smíšený typ, b příznak. */
 
 declare(strict_types=1);
 
@@ -93,6 +94,23 @@ final class MapsController extends Controller {
         } catch (MapRequestException $oError) {
             $oResponse = new JSONResponse(['error' => $oError->reason], $oError->httpStatus);
             $oResponse->addHeader('Retry-After', (string)$oError->retryAfter);
+        }
+        $oResponse->addHeader('Cache-Control', 'no-store');
+        return $oResponse;
+    }
+
+    //** -------------------------------------------------------------------
+    /** Z přihlášené relace, bodů a profilu vrátí náhled trasy. Ověření CSRF ponechá Nextcloudu. */
+    #[NoAdminRequired]
+    public function route(array $positions = [], string $mode = ''): JSONResponse {
+        $sUid = $this->requireUser();
+        try {
+            $oResponse = new JSONResponse($this->maps->route($positions, $mode, $sUid));
+        } catch (\InvalidArgumentException) {
+            $oResponse = new JSONResponse(['error' => 'invalid_route'], 400);
+        } catch (MapRequestException $oError) {
+            $oResponse = new JSONResponse(['error' => $oError->reason], $oError->httpStatus);
+            if ($oError->retryAfter > 0) $oResponse->addHeader('Retry-After', (string)$oError->retryAfter);
         }
         $oResponse->addHeader('Cache-Control', 'no-store');
         return $oResponse;

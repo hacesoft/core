@@ -1,5 +1,9 @@
 # Historie změn
 
+## 0.31.7 (2026-12-16)
+
+- Autentizované plánování trasy přes Mapy.com se stávajícím serverovým klíčem a limity požadavků.
+
 ## 0.31.6 (2026-12-06)
 
 - Volitelná korekce výšky modelem Mapy.com; výslovný souhlas, původní data zachována, omezené dávky a bezpečný návrat při chybě.
